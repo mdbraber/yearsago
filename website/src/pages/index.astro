@@ -24,14 +24,13 @@ const more = [
 	'A reminder only on days that have photos, and widgets for the Home Screen and Lock Screen.',
 	'A slideshow of the day, also on your TV with AirPlay.',
 	'In English, Dutch, German, French and Spanish, in light and dark mode.',
-	'Open source: the code is on GitHub under the MIT licence.',
 ];
 ---
 <Base>
 	<section class="hero">
 		<div class="copy">
 			<h1>Your photos from this day, <span>years ago</span>.</h1>
-			<p class="lead">YearsAgo shows the photos from your own Apple Photos library that you took on this day in earlier years, one year at a time. Free, no account, no ads, and your photos never leave your iPhone.</p>
+			<p class="lead">YearsAgo shows the photos from your own Apple Photos library that you took on this day in earlier years, one year at a time. Free and <a href="https://github.com/mdbraber/yearsago">open source</a>, with no account and no ads, and your photos never leave your iPhone.</p>
 			<p class="availability">Coming soon to the App Store. Beta testing now on TestFlight, for iPhone with iOS 26.</p>
 		</div>
 		<div class="phones">
@@ -60,6 +59,12 @@ const more = [
 		<p>Your photos never leave your iPhone. No account, no ads, no tracking.</p>
 		<p><a href="/privacy/">Privacy policy</a></p>
 	</section>
+
+	<section class="open" id="open-source">
+		<h2>Open source</h2>
+		<p>All of YearsAgo's code is public, so anyone can check what it does with your photos. It's free to use and change under the MIT licence.</p>
+		<p><a href="https://github.com/mdbraber/yearsago">YearsAgo on GitHub</a></p>
+	</section>
 </Base>
 
 <style>
@@ -83,7 +88,8 @@ const more = [
 	.more ul { padding-left: 1.2em; margin: 0; }
 	.more li { font-size: 18px; color: var(--muted); margin: 8px 0; }
 	.private { padding: 40px 0; border-top: 1px solid var(--card); margin-top: 40px; }
-	.private p { font-size: 19px; margin: 0 0 10px; }
+	.private p, .open p { font-size: 19px; margin: 0 0 10px; }
+	.open { padding: 40px 0; border-top: 1px solid var(--card); }
 	@media (max-width: 760px) {
 		.hero { grid-template-columns: 1fr; padding-top: 16px; }
 		.phones { height: 440px; max-width: 380px; margin: 0 auto; width: 100%; }
