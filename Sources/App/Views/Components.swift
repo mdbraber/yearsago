@@ -79,32 +79,27 @@ struct RoundIcon: View {
 /// through the year's photos you are.
 struct YearSticker: View {
     let yearsAgo: Int
-    /// Shown first, with the years ago in brackets: "2024 (2 years ago)".
+    /// The year itself, big on the first line; "2 years ago" underneath.
     var year: Int?
-    let subtitle: String
-    var systemImage: String?
     var progress: Double?
 
     var body: some View {
-        VStack(spacing: 1) {
-            Text(year.map { "\(String($0)) (\(yearsAgoText(yearsAgo)))" } ?? yearsAgoText(yearsAgo))
-                .font(.system(size: 19, weight: .black, design: .rounded))
+        VStack(spacing: 0) {
+            Text(year.map { String($0) } ?? yearsAgoText(yearsAgo))
+                .font(.system(size: 21, weight: .black, design: .rounded))
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            HStack(spacing: 4) {
-                if let systemImage { Image(systemName: systemImage) }
-                Text(subtitle)
+            if year != nil {
+                Text(yearsAgoText(yearsAgo))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .opacity(0.92)
             }
-            .font(.system(size: 12, weight: .semibold, design: .rounded))
-            .lineLimit(1)
-            .minimumScaleFactor(0.7)
-            .opacity(0.92)
         }
         .foregroundStyle(Palette.onYear)
         .padding(.horizontal, 18)
         .padding(.vertical, 7)
-        // A fixed width: sized to its text, it changed width with every
-        // photo ("Saturday 10:00", "Wednesday 11:13") and bounced the header.
+        // A fixed width, so the header doesn't bounce between years.
         .frame(width: 220)
         .background {
             if let progress {

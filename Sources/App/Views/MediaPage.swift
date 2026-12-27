@@ -110,6 +110,8 @@ struct MediaControls: View {
                 PhotoPill(text: String(localized: "\(position) of \(total)"),
                           systemImage: position < total ? nextSymbol : nil)
             }
+            // When it was taken: "Friday 11:04".
+            PhotoPill(text: YearsPagerView.timeText(item.date))
             if let place = model.places.name(for: item) {
                 PhotoPill(text: place, systemImage: "mappin")
             }

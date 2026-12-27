@@ -157,7 +157,7 @@ struct YearsPagerView: View {
         let yearIndex = years.firstIndex { $0.yearsAgo == group.yearsAgo } ?? 0
         switch page {
         case .photo(let item, _, let index):
-            YearHeader(group: group, subtitle: Self.timeText(item.date),
+            YearHeader(group: group,
                        yearIndex: yearIndex, yearCount: years.count, onPhoto: true,
                        progress: Double(index + 1) / Double(max(group.items.count, 1)),
                        back: { dismiss() }) {
@@ -168,8 +168,6 @@ struct YearsPagerView: View {
             let item = inFeed ? group.items.first { $0.id == feedItemID } ?? group.items.first : nil
             let index = item.flatMap { item in group.items.firstIndex { $0.id == item.id } }
             YearHeader(group: group,
-                       subtitle: item.map { Self.timeText($0.date) }
-                           ?? (group.items.first?.date ?? .now).formatted(.dateTime.weekday(.wide)),
                        yearIndex: yearIndex, yearCount: years.count, onPhoto: inFeed,
                        progress: index.map { Double($0 + 1) / Double(max(group.items.count, 1)) },
                        back: {
@@ -195,8 +193,6 @@ struct YearsPagerView: View {
 /// and the dots showing which year this is.
 struct YearHeader<MenuContent: View>: View {
     let group: YearGroup
-    let subtitle: String
-    var systemImage: String?
     let yearIndex: Int
     let yearCount: Int
     let onPhoto: Bool
@@ -212,7 +208,7 @@ struct YearHeader<MenuContent: View>: View {
                 RoundButton(systemImage: "chevron.left", onPhoto: onPhoto, action: back)
                     .accessibilityLabel("Back")
                 Spacer()
-                YearSticker(yearsAgo: group.yearsAgo, year: group.year, subtitle: subtitle, systemImage: systemImage, progress: progress)
+                YearSticker(yearsAgo: group.yearsAgo, year: group.year, progress: progress)
                 Spacer()
                 Menu(content: menu) { RoundIcon(systemImage: "ellipsis", onPhoto: onPhoto) }
                     .accessibilityLabel("More")
@@ -356,11 +352,16 @@ struct MosaicView: View {
             let width = geo.size.width - 16
             let fillHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom - topSpace - bottomSpace
             let content = VStack(spacing: 12) {
-                HStack {
+                HStack(spacing: 12) {
+                    Text((group.items.first?.date ?? .now).formatted(.dateTime.weekday(.wide)))
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Palette.ink)
+                    Spacer(minLength: 0)
                     Text(summary)
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .foregroundStyle(Palette.muted)
-                    Spacer()
+                        .lineLimit(1)
+                        .truncationMode(.middle)
                 }
                 .frame(height: 30)
                 .padding(.horizontal, 6)
