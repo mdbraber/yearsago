@@ -10,20 +10,27 @@ import places from '../assets/places.jpg';
 
 const blocks = [
 	{
-		t: 'This day, every year',
-		d: [
-			'Start with last year, one photo at a time, and keep swiping through every year before it.',
-			'Each earlier year is also a grid of the whole day: tap a photo to see it full screen.',
-			'Videos and Live Photos play as you go. Screenshots and receipts are left out, and a burst of near-identical shots shows as one.',
+		parts: [
+			{ t: 'Last year, one photo at a time', d: [
+				'Start with what you took on this day last year, and keep swiping through every year before it.',
+				'Videos and Live Photos play as you go.',
+			] },
+			{ t: 'Every earlier year as a grid', d: [
+				'See the whole day at once and tap a photo to see it full screen.',
+				'Screenshots and receipts are left out, and a burst of near-identical shots shows as one.',
+			] },
 		],
 		front: { img: lastYear, alt: 'A dog in the snow, one year ago' },
 		back: { img: grid, alt: 'A grid of photos from seven years ago' },
 	},
 	{
-		t: 'Then & Now, and where you were',
-		d: [
-			'Take the same photo again today and put the two side by side, one above the other, or in a short video that wipes from then to now.',
-			'A map shows the places from this day across the years, and each photo shows where it was taken.',
+		parts: [
+			{ t: 'Then & Now', d: [
+				'Take the same photo again today and put the two side by side, one above the other, or in a short video that wipes from then to now.',
+			] },
+			{ t: 'Where you were', d: [
+				'A map shows the places from this day across the years, and each photo shows where it was taken.',
+			] },
 		],
 		front: { img: thenNow, alt: 'Then & Now: an old photo next to a new one' },
 		back: { img: places, alt: 'A map of the places from this day' },
@@ -56,8 +63,12 @@ const more = [
 				<div class="iphone front"><img src={block.front.img.src} alt={block.front.alt} width="603" height="1311" loading={i ? 'lazy' : 'eager'} /></div>
 			</div>
 			<div class="text">
-				<h2>{block.t}</h2>
-				{block.d.map((p) => <p>{p}</p>)}
+				{block.parts.map((part) => (
+					<div class="part">
+						<h2>{part.t}</h2>
+						{part.d.map((p) => <p>{p}</p>)}
+					</div>
+				))}
 			</div>
 		</section>
 	))}
@@ -101,6 +112,7 @@ const more = [
 	.block { display: grid; grid-template-columns: 460px 1fr; gap: 56px; align-items: center; padding: 50px 0; }
 	.block.flip { grid-template-columns: 1fr 460px; }
 	.block.flip .pair { order: 2; }
+	.part + .part { margin-top: 40px; }
 	.pair { position: relative; height: 560px; }
 	.pair .iphone { position: absolute; width: 240px; }
 	.pair .back { left: 0; top: 0; }
