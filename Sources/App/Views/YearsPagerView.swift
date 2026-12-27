@@ -363,10 +363,14 @@ struct MosaicView: View {
                          fillHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom - topSpace - bottomSpace)
                 }
                 .padding(.horizontal, 8)
-                .padding(.top, 150)
                 .padding(.bottom, bottomSpace)
             }
             .scrollIndicators(.hidden)
+            // A grid that fits doesn't move at all; a longer one scrolls in
+            // the space below the year bar, never underneath it.
+            .scrollBounceBehavior(.basedOnSize)
+            .clipped()
+            .padding(.top, 150)
         }
         .background(Palette.paper.ignoresSafeArea())
     }
