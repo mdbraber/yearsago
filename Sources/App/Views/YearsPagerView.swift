@@ -73,7 +73,11 @@ struct YearsPagerView: View {
         ZStack(alignment: .top) {
             // The system page view: it always lands on a whole page, also on
             // slower iPhones, and opens straight on the page to start with.
-            Pager(ids: pages.map(\.id), selection: $selection, onSwipeBeforeFirst: { dismiss() }) { id, offset in
+            Pager(ids: pages.map(\.id), selection: $selection, onSwipeBeforeFirst: { dismiss() },
+                  onSwipeVertically: {
+                      // On last year's photos (no grid): back to the start screen.
+                      if case .photo? = pages.first(where: { $0.id == selection }) { dismiss() }
+                  }) { id, offset in
                 if let page = pages.first(where: { $0.id == id }) {
                     switch page {
                     case .photo(let item, _, _):
@@ -293,7 +297,7 @@ struct YearPhotoPager: View {
 
     var body: some View {
         let current = items.firstIndex { $0.item.id == selection } ?? 0
-        Pager(ids: items.map(\.item.id), selection: $selection) { id, offset in
+        Pager(ids: items.map(\.item.id), selection: $selection, onSwipeVertically: close) { id, offset in
             MediaPage(item: items[offset].item, isActive: selection == id, onTap: close) {
                 if items.indices.contains(offset + 1) {
                     withAnimation(.easeOut(duration: 0.25)) { selection = items[offset + 1].item.id }

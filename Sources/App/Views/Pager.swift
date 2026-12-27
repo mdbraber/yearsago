@@ -11,6 +11,8 @@ struct Pager<ID: Hashable, Page: View>: View {
     var window = 2
     /// Swiping back past the first page (for example back to the start screen).
     var onSwipeBeforeFirst: (() -> Void)?
+    /// A clear swipe up or down (for example back to the overview).
+    var onSwipeVertically: (() -> Void)?
     @ViewBuilder let page: (_ id: ID, _ index: Int) -> Page
 
     @State private var offset: CGFloat = 0
@@ -90,6 +92,11 @@ struct Pager<ID: Hashable, Page: View>: View {
             .onEnded { value in
                 defer { axis = nil; axisStart = nil }
                 guard axis == .horizontal, !settling else {
+                    let dy = value.translation.height, dx = value.translation.width
+                    if !settling, let onSwipeVertically, abs(dy) > abs(dx) * 1.3,
+                       abs(dy) > 90 || abs(value.predictedEndTranslation.height) > 260 {
+                        onSwipeVertically()
+                    }
                     if !settling { endSwipe() }
                     return
                 }

@@ -120,6 +120,14 @@ final class SwipeTests: XCTestCase {
         add(shot)
     }
 
+    func testSwipingUpOnAPhotoGoesBackToTheGrid() {
+        open("yearsago://year/7/2")
+        XCTAssertTrue(onScreen("3 of 8", timeout: 15), "a photo from 7 years ago, one at a time")
+        app.swipeUp()
+        XCTAssertFalse(onScreen("Then & Now", timeout: 2), "no single photo any more")
+        XCTAssertTrue(onScreen("7 years ago"), "still on that year, now its grid")
+    }
+
     func testTappingPhotosOnStartScreenOpensThem() {
         open("yearsago://today")
         let photos = app.buttons["Show the photos"]
