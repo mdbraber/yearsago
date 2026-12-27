@@ -73,7 +73,7 @@ struct YearsPagerView: View {
         ZStack(alignment: .top) {
             // The system page view: it always lands on a whole page, also on
             // slower iPhones, and opens straight on the page to start with.
-            Pager(ids: pages.map(\.id), selection: $selection) { id, offset in
+            Pager(ids: pages.map(\.id), selection: $selection, onSwipeBeforeFirst: { dismiss() }) { id, offset in
                 if let page = pages.first(where: { $0.id == id }) {
                     switch page {
                     case .photo(let item, _, _):
@@ -339,6 +339,7 @@ struct MosaicView: View {
     let group: YearGroup
     let open: (MemoryItem) -> Void
     @Environment(AppModel.self) private var model
+    @Environment(\.pagerIsSwiping) private var pagerIsSwiping
 
     private let gap: CGFloat = 5
 
@@ -496,7 +497,7 @@ struct MosaicView: View {
     private func tile(_ index: Int, width: CGFloat, height: CGFloat) -> some View {
         if group.items.indices.contains(index) {
             let item = group.items[index]
-            Button { open(item) } label: {
+            Button { if !pagerIsSwiping { open(item) } } label: {
                 AssetThumbnail(asset: item.asset, size: CGSize(width: width, height: height))
                     .frame(width: width, height: height)
                     .clipped()

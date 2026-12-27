@@ -18,7 +18,15 @@ struct TodayView: View {
                 if model.memories?.isWeekFallback == true { fallbackBanner.padding(.top, 12) }
                 // The same layout while loading and after, so nothing moves
                 // when the photos arrive.
-                content(model.memories)
+                VStack(spacing: 0) { content(model.memories) }
+                    .contentShape(Rectangle())
+                    // Swiping forward, as through the photos, opens them.
+                    .gesture(DragGesture(minimumDistance: 20).onEnded { value in
+                        guard let memories = model.memories, model.path.isEmpty,
+                              value.translation.width < -70,
+                              abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+                        model.path.append(.years(startYearsAgo: memories.years.first?.yearsAgo ?? 1))
+                    })
             }
         }
         .background(Palette.paper.ignoresSafeArea())

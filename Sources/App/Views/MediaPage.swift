@@ -17,6 +17,7 @@ struct MediaPage: View {
     let onFinished: () -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.pagerIsSwiping) private var pagerIsSwiping
     @State private var backdrop: UIImage?
 
     var body: some View {
@@ -42,11 +43,11 @@ struct MediaPage: View {
                 case .photo:
                     PhotoView(item: item)
                         .contentShape(Rectangle())
-                        .onTapGesture { onTap?() }
+                        .onTapGesture { if !pagerIsSwiping { onTap?() } }
                 case .livePhoto:
                     LivePhotoContent(item: item, isActive: isActive)
                         .contentShape(Rectangle())
-                        .onTapGesture { onTap?() }
+                        .onTapGesture { if !pagerIsSwiping { onTap?() } }
                 case .video: VideoContent(item: item, isActive: isActive, onFinished: onFinished)
                 }
             }

@@ -41,6 +41,7 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(onScreen("2 years ago"), "older years follow last year's photos")
         app.swipeLeft()
         XCTAssertTrue(onScreen("3 years ago"), "next older year")
+        XCTAssertFalse(onScreen("Then & Now", timeout: 1.5), "swiping over the grid doesn't open a photo")
         app.swipeRight()
         app.swipeRight()
         XCTAssertTrue(onScreen("8 of 8"), "swiping back returns to last year's last photo")
@@ -92,6 +93,15 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(onScreen("1 of "), "its first photo, still one at a time")
         app.swipeRight()
         XCTAssertTrue(onScreen("8 of 8"), "and back into the year before")
+    }
+
+    func testSwipingFromStartScreenAndBack() {
+        open("yearsago://today")
+        XCTAssertTrue(onScreen("Watch everything", timeout: 15), "start screen")
+        app.swipeLeft()
+        XCTAssertTrue(onScreen("1 of 8"), "swiping forward on the start screen opens the photos")
+        app.swipeRight()
+        XCTAssertTrue(onScreen("Watch everything"), "swiping back from the first photo returns to the start screen")
     }
 
     func testTappingPhotosOnStartScreenOpensThem() {

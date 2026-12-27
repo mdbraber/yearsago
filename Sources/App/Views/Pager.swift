@@ -9,11 +9,21 @@ struct Pager<ID: Hashable, Page: View>: View {
     @Binding var selection: ID
     /// Pages this far from the one on screen are built (and so can load).
     var window = 2
+    /// Swiping back past the first page (for example back to the start screen).
+    var onSwipeBeforeFirst: (() -> Void)?
     @ViewBuilder let page: (_ id: ID, _ index: Int) -> Page
 
     @State private var offset: CGFloat = 0
     @State private var axis: Axis?
     @State private var settling = false
+    /// True while a swipe moves the pages, and a moment after: taps on the
+    /// pages are ignored then (the finger often lifts over the photo it
+    /// started on, which would otherwise count as a tap and open it).
+    @State private var swiping = false
+
+    /// Swipes starting this close to the bottom are left to the controls
+    /// there (such as a video's slider).
+    private let controlsHeight: CGFloat = 110
 
     var body: some View {
         GeometryReader { geo in
@@ -32,21 +42,26 @@ struct Pager<ID: Hashable, Page: View>: View {
             .frame(width: width, height: geo.size.height)
             .clipped()
             .contentShape(Rectangle())
-            .simultaneousGesture(drag(width: width, index: index))
+            .environment(\.pagerIsSwiping, swiping)
+            .simultaneousGesture(drag(width: width, height: geo.size.height, index: index))
         }
     }
 
-    private func drag(width: CGFloat, index: Int) -> some Gesture {
+    private func drag(width: CGFloat, height: CGFloat, index: Int) -> some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
                 guard !settling else { return }
                 if axis == nil {
-                    axis = abs(value.translation.width) > abs(value.translation.height) ? .horizontal : .vertical
+                    let horizontal = abs(value.translation.width) > abs(value.translation.height)
+                    let inControls = value.startLocation.y > height - controlsHeight
+                    axis = horizontal && !inControls ? .horizontal : .vertical
+                    if axis == .horizontal { swiping = true }
                 }
                 guard axis == .horizontal else { return }
                 var x = value.translation.width
-                // At the first or last page, give way only a little.
-                if (index == 0 && x > 0) || (index == ids.count - 1 && x < 0) { x /= 3 }
+                // At the last page (and the first, unless there's somewhere
+                // to go back to), give way only a little.
+                if (index == 0 && x > 0 && onSwipeBeforeFirst == nil) || (index == ids.count - 1 && x < 0) { x /= 3 }
                 offset = x
             }
             .onEnded { value in
@@ -54,6 +69,12 @@ struct Pager<ID: Hashable, Page: View>: View {
                 guard axis == .horizontal, !settling else { return }
                 let moved = value.translation.width
                 let flung = value.predictedEndTranslation.width
+                if index == 0, let onSwipeBeforeFirst, moved > width * 0.35 || flung > width * 0.8 {
+                    onSwipeBeforeFirst()
+                    offset = 0
+                    endSwipe()
+                    return
+                }
                 var target = index
                 if (moved < -width * 0.35 || flung < -width * 0.8), index < ids.count - 1 {
                     target = index + 1
@@ -71,7 +92,20 @@ struct Pager<ID: Hashable, Page: View>: View {
                         offset = 0
                     }
                     settling = false
+                    endSwipe()
                 }
             }
     }
+
+    private func endSwipe() {
+        Task {
+            try? await Task.sleep(for: .milliseconds(150))
+            swiping = false
+        }
+    }
+}
+
+extension EnvironmentValues {
+    /// True while the pager is being swiped: pages ignore taps then.
+    @Entry var pagerIsSwiping = false
 }
