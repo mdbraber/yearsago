@@ -12,11 +12,11 @@ struct YearsagoWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Yearsago", provider: Provider()) { entry in
             WidgetView(entry: entry)
-                .widgetURL(URL(string: "yearsago://today"))
         }
         .configurationDisplayName("On this day")
         .description("A photo from this day in an earlier year.")
-        .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge,
+                            .accessoryCircular, .accessoryRectangular, .accessoryInline])
         .contentMarginsDisabled()
     }
 }
@@ -24,35 +24,62 @@ struct YearsagoWidget: Widget {
 struct Entry: TimelineEntry {
     let date: Date
     let day: WidgetDay?
-    /// True when the app hasn't prepared this day (it hasn't run for a week).
+    /// True when the app hasn't prepared this day (it hasn't run for a while).
     let stale: Bool
+    /// Which of the day's photos to show; changes every hour.
+    var photoIndex = 0
+    /// The next day with memories, for days without.
+    var next: WidgetDay?
+    /// High on days with memories, so a Smart Stack turns to this widget.
+    var relevance: TimelineEntryRelevance?
 }
 
 struct Provider: TimelineProvider {
+    /// How long each photo stays before the next one.
+    static let rotation: TimeInterval = 3600
+
     func placeholder(in context: Context) -> Entry {
         Entry(date: .now, day: WidgetDay(date: .now, count: 12, yearsAgo: [1, 3, 7]), stale: false)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
-        completion(entry(for: .now) ?? placeholder(in: context))
+        let snapshot = SharedStore.load()
+        completion(snapshot.flatMap { entry(at: .now, snapshot: $0, until: .now.addingTimeInterval(Self.rotation)) }
+                   ?? placeholder(in: context))
     }
 
+    /// An entry every hour for the next day and a half, and one at each
+    /// midnight; the app refreshes the data at least once a day.
     func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
         Palette.theme = .of(ThemeKind.stored)
         let calendar = Calendar.current
-        let today = calendar.startOfDay(for: .now)
-        var entries: [Entry] = []
-        for offset in 0..<7 {
-            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
-            entries.append(entry(for: day) ?? Entry(date: day, day: nil, stale: true))
+        let now = Date.now
+        var times: [Date] = [now]
+        var t = calendar.dateInterval(of: .hour, for: now)?.end ?? now.addingTimeInterval(Self.rotation)
+        let end = now.addingTimeInterval(36 * 3600)
+        while t < end {
+            times.append(t)
+            t = t.addingTimeInterval(Self.rotation)
         }
-        entries[0] = Entry(date: .now, day: entries[0].day, stale: entries[0].stale)
+        let snapshot = SharedStore.load()
+        let entries = times.enumerated().map { i, time in
+            let until = i + 1 < times.count ? times[i + 1] : time.addingTimeInterval(Self.rotation)
+            return snapshot.flatMap { entry(at: time, snapshot: $0, until: until) }
+                ?? Entry(date: time, day: nil, stale: true)
+        }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 
-    private func entry(for date: Date) -> Entry? {
-        guard let snapshot = SharedStore.load(), let day = snapshot.day(for: date) else { return nil }
-        return Entry(date: Calendar.current.startOfDay(for: date), day: day, stale: false)
+    private func entry(at time: Date, snapshot: WidgetSnapshot, until: Date) -> Entry? {
+        guard let day = snapshot.day(for: time) else { return nil }
+        let start = Calendar.current.startOfDay(for: time)
+        let photoCount = max(day.photos?.count ?? 0, 1)
+        let index = Int(time.timeIntervalSince(start) / Self.rotation) % photoCount
+        let score: Float = day.count > 0 ? 0.3 + 0.7 * Float(min(day.count, 30)) / 30
+            : (day.isWeek == true ? 0.1 : 0)
+        return Entry(date: time, day: day, stale: false, photoIndex: index,
+                     next: day.count > 0 ? nil : snapshot.nextDay(after: time),
+                     relevance: TimelineEntryRelevance(score: score, duration: until.timeIntervalSince(time)))
     }
 }
 
@@ -61,24 +88,68 @@ struct WidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
+        content.widgetURL(tapURL)
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch family {
         case .accessoryInline: inline
         case .accessoryCircular: circular
         case .accessoryRectangular: rectangular
         case .systemMedium: medium
+        case .systemLarge: large
         default: small
         }
     }
 
-    private var count: Int { entry.day?.count ?? 0 }
-    private var years: [Int] { entry.day?.yearsAgo ?? [] }
+    private var day: WidgetDay? { entry.day }
+    private var count: Int { day?.count ?? 0 }
+    private var isWeek: Bool { day?.isWeek == true }
+    private var dayDate: Date { day?.date ?? entry.date }
+    private var thisYear: Int { Calendar.current.component(.year, from: dayDate) }
+
+    /// The day's photos, starting at the one for this hour.
+    private var photos: [WidgetPhoto] {
+        guard let all = day?.photos, !all.isEmpty else { return [] }
+        let start = entry.photoIndex % all.count
+        return Array(all[start...] + all[..<start])
+    }
+
+    private var photo: WidgetPhoto? { photos.first }
+
+    /// Years with memories, newest first; for a week, the years of its photos.
+    private var yearsAgo: [Int] {
+        if count > 0 { return day?.yearsAgo ?? [] }
+        return Array(Set((day?.photos ?? []).map(\.yearsAgo))).sorted()
+    }
+
+    private var tapURL: URL? {
+        if let photo { return WidgetLink.photo(photo, day: dayDate) }
+        return URL(string: "yearsago://today")
+    }
 
     private var countText: String {
         count == 1 ? String(localized: "1 memory") : String(localized: "\(count) memories")
     }
 
-    private var image: UIImage? {
-        entry.day?.thumbnail.flatMap(SharedStore.fileURL).flatMap { UIImage(contentsOfFile: $0.path()) }
+    /// What to say on a day without memories.
+    private var emptyText: String {
+        if entry.stale { return String(localized: "Open YearsAgo to catch up") }
+        if isWeek { return String(localized: "This week in earlier years") }
+        return String(localized: "Nothing from this day")
+    }
+
+    /// "Next: Sat 3 Jan, 12 memories".
+    private var nextText: String? {
+        guard let next = entry.next else { return nil }
+        let when = next.date.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
+        let memories = next.count == 1 ? String(localized: "1 memory") : String(localized: "\(next.count) memories")
+        return String(localized: "Next: \(when), \(memories)")
+    }
+
+    private func image(_ photo: WidgetPhoto?) -> UIImage? {
+        photo.flatMap { SharedStore.fileURL($0.file) }.flatMap { UIImage(contentsOfFile: $0.path()) }
     }
 
     // MARK: Lock Screen
@@ -104,12 +175,15 @@ struct WidgetView: View {
                 .font(.system(size: 13, weight: .heavy, design: .rounded))
             if count > 0 {
                 Text(countText).font(.system(size: 15, weight: .bold, design: .rounded))
-                Text(years.prefix(4).map { yearsAgoText($0) }.joined(separator: ", "))
+                Text(yearsAgo.prefix(5).map { String(thisYear - $0) }.joined(separator: ", "))
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .lineLimit(1)
             } else {
                 Text(entry.stale ? String(localized: "Open YearsAgo") : String(localized: "Nothing today"))
                     .font(.system(size: 15, weight: .bold, design: .rounded))
+                if let nextText {
+                    Text(nextText).font(.system(size: 12, weight: .medium, design: .rounded)).lineLimit(1)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,52 +194,47 @@ struct WidgetView: View {
 
     private var small: some View {
         ZStack(alignment: .bottomLeading) {
-            if let image {
-                Color.clear
-            } else {
-                emptyFace
-            }
-            if count > 0 {
+            if let photo {
                 VStack(alignment: .leading, spacing: 4) {
-                    if let yearsAgo = entry.day?.thumbnailYearsAgo {
-                        sticker(yearsAgo)
-                    }
-                    Text(countText)
+                    sticker(photo.yearsAgo)
+                    Text(count > 0 ? countText : String(localized: "This week"))
                         .font(.system(size: 13, weight: .heavy, design: .rounded))
                         .foregroundStyle(.white)
                         .shadow(color: .black.opacity(0.5), radius: 3)
                 }
                 .padding(12)
+            } else {
+                emptyFace
             }
         }
-        .containerBackground(for: .widget) { background }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .containerBackground(for: .widget) { photoBackground(photo) }
     }
 
     private var medium: some View {
         HStack(spacing: 0) {
             ZStack(alignment: .bottomLeading) {
                 Color.clear
-                if let yearsAgo = entry.day?.thumbnailYearsAgo { sticker(yearsAgo).padding(10) }
+                if let photo { sticker(photo.yearsAgo).padding(10) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { background }
+            .background { photoBackground(photo) }
             .clipped()
             VStack(alignment: .leading, spacing: 6) {
-                Text(entry.date.formatted(.dateTime.day().month(.abbreviated)))
+                Text(dayDate.formatted(.dateTime.day().month(.abbreviated)))
                     .font(.system(size: 26, weight: .black, design: .rounded))
-                Text(count > 0 ? countText : (entry.stale ? String(localized: "Open YearsAgo to catch up") : String(localized: "Nothing today")))
+                Text(count > 0 ? countText : emptyText)
                     .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(Palette.muted)
-                HStack(spacing: 5) {
-                    ForEach(years.prefix(5), id: \.self) { yearsAgo in
-                        Text("\(yearsAgo)")
-                            .font(.system(size: 12, weight: .black, design: .rounded))
-                            .foregroundStyle(Palette.onYear)
-                            .frame(width: 24, height: 24)
-                            .background(Palette.fill(yearsAgo: yearsAgo), in: Circle())
-                    }
+                    .lineLimit(2)
+                if !yearsAgo.isEmpty {
+                    yearChips(limit: 6).padding(.top, 2)
+                } else if let nextText {
+                    Text(nextText)
+                        .font(.system(size: 12, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Palette.ink)
+                        .lineLimit(2)
                 }
-                .padding(.top, 2)
             }
             .foregroundStyle(Palette.ink)
             .padding(14)
@@ -174,9 +243,56 @@ struct WidgetView: View {
         .containerBackground(for: .widget) { Palette.paper }
     }
 
+    /// The date and count on top, a photo from each of up to four years below.
+    private var large: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(dayDate.formatted(.dateTime.day().month(.wide)))
+                    .font(.system(size: 24, weight: .black, design: .rounded))
+                Spacer()
+                Text(count > 0 ? countText : emptyText)
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+            }
+            .foregroundStyle(Palette.ink)
+            let tiles = Array(photos.prefix(4))
+            if tiles.isEmpty {
+                emptyFace
+            } else {
+                Grid(horizontalSpacing: 6, verticalSpacing: 6) {
+                    GridRow {
+                        tile(tiles[0])
+                        if tiles.count > 1 { tile(tiles[1]) }
+                    }
+                    if tiles.count > 2 {
+                        GridRow {
+                            tile(tiles[2])
+                            if tiles.count > 3 { tile(tiles[3]) } else { yearChips(limit: 6).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                        }
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .containerBackground(for: .widget) { Palette.paper }
+    }
+
+    private func tile(_ photo: WidgetPhoto) -> some View {
+        Link(destination: WidgetLink.photo(photo, day: dayDate)) {
+            ZStack(alignment: .bottomLeading) {
+                Color.clear
+                yearSticker(photo.yearsAgo).padding(8)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { photoBackground(photo) }
+            .clipShape(RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 12, style: .continuous))
+        }
+    }
+
     @ViewBuilder
-    private var background: some View {
-        if let image {
+    private func photoBackground(_ photo: WidgetPhoto?) -> some View {
+        if let image = image(photo) {
             Image(uiImage: image).resizable().scaledToFill()
                 .overlay(LinearGradient(colors: [.clear, .black.opacity(0.45)], startPoint: .center, endPoint: .bottom))
         } else {
@@ -188,14 +304,52 @@ struct WidgetView: View {
         VStack(alignment: .leading, spacing: 6) {
             Image("Mascot").resizable().scaledToFit().frame(height: 54)
             Spacer()
-            Text(entry.stale ? String(localized: "Open YearsAgo to catch up") : String(localized: "Nothing from this day"))
+            Text(emptyText)
                 .font(.system(size: 14, weight: .heavy, design: .rounded))
                 .foregroundStyle(Palette.ink)
+            if let nextText {
+                Text(nextText)
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+            }
         }
         .padding(14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
+    /// The years with memories ("2025", "2023"), each opening its year.
+    private func yearChips(limit: Int) -> some View {
+        let shown = yearsAgo.count > limit ? Array(yearsAgo.prefix(limit - 1)) : yearsAgo
+        let more = yearsAgo.count - shown.count
+        return Grid(alignment: .leading, horizontalSpacing: 4, verticalSpacing: 4) {
+            ForEach(Array(stride(from: 0, to: shown.count + (more > 0 ? 1 : 0), by: 3)), id: \.self) { row in
+                GridRow {
+                    ForEach(row..<min(row + 3, shown.count + (more > 0 ? 1 : 0)), id: \.self) { i in
+                        if i < shown.count {
+                            Link(destination: WidgetLink.year(shown[i], day: dayDate)) {
+                                yearSticker(shown[i], size: 11)
+                            }
+                        } else {
+                            Text(verbatim: "+\(more)")
+                                .font(.system(size: 11, weight: .black, design: .rounded))
+                                .foregroundStyle(Palette.muted)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// "2025" in that year's colour.
+    private func yearSticker(_ yearsAgo: Int, size: CGFloat = 12) -> some View {
+        Text(verbatim: String(thisYear - yearsAgo))
+            .font(.system(size: size, weight: .black, design: .rounded))
+            .foregroundStyle(Palette.onYear)
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .background(Palette.fill(yearsAgo: yearsAgo), in: RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 7, style: .continuous))
+    }
+
+    /// "1 year ago" in that year's colour.
     private func sticker(_ yearsAgo: Int) -> some View {
         Text(yearsAgoText(yearsAgo))
             .font(.system(size: 12, weight: .black, design: .rounded))

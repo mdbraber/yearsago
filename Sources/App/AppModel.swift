@@ -186,6 +186,49 @@ final class AppModel {
         return .now
     }
 
+    private func query(_ url: URL, _ name: String) -> String? {
+        URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == name }?.value
+    }
+
+    /// Runs `action` once `day` is shown and loaded.
+    private func afterLoading(_ day: Date, _ action: @escaping @MainActor () -> Void) {
+        let day = Calendar.current.startOfDay(for: day)
+        if date != day { show(date: day) }
+        Task {
+            while isLoading || memories?.date != day {
+                try? await Task.sleep(for: .milliseconds(100))
+                if date != day { return }   // the user went elsewhere
+            }
+            action()
+        }
+    }
+
+    /// Opens a photo full screen in its year; its year if the photo is no
+    /// longer there (folded into a similar one, hidden or deleted).
+    private func openPhoto(id: String?, yearsAgo: Int?) {
+        guard let memories else { return }
+        for group in memories.years {
+            if let index = group.items.firstIndex(where: { $0.id == id }) {
+                open(.years(startYearsAgo: group.yearsAgo), index: index)
+                return
+            }
+        }
+        if let yearsAgo, memories.group(yearsAgo: yearsAgo) != nil {
+            open(.years(startYearsAgo: yearsAgo), index: nil)
+        }
+    }
+
+    /// Opens a screen fresh, also when the same one is already open.
+    private func open(_ route: Route, index: Int?) {
+        sheet = nil
+        path = []
+        Task {
+            await Task.yield()
+            pendingItemIndex = index
+            path = [route]
+        }
+    }
+
     /// False while the user looks at a day picked in the calendar.
     private var followsToday = true
 
@@ -256,8 +299,21 @@ final class AppModel {
         case "date":
             if let key = parts.first, let day = Date.fromDayKey(key) { show(date: day) }
         case "year":
-            pendingItemIndex = parts.dropFirst().first.flatMap(Int.init)
-            path = [.years(startYearsAgo: parts.first.flatMap(Int.init) ?? 1)]
+            let yearsAgo = parts.first.flatMap(Int.init) ?? 1
+            let index = parts.dropFirst().first.flatMap(Int.init)
+            if let key = query(url, "date"), let day = Date.fromDayKey(key) {
+                // From the widget: that day's year, once the day is loaded.
+                afterLoading(day) { [weak self] in self?.open(.years(startYearsAgo: yearsAgo), index: nil) }
+            } else {
+                pendingItemIndex = index
+                path = [.years(startYearsAgo: yearsAgo)]
+            }
+        case "photo":
+            // yearsago://photo?id=…&y=3&date=2026-12-28, from the widget.
+            let day = query(url, "date").flatMap(Date.fromDayKey) ?? Self.today
+            let id = query(url, "id")
+            let yearsAgo = query(url, "y").flatMap(Int.init)
+            afterLoading(day) { [weak self] in self?.openPhoto(id: id, yearsAgo: yearsAgo) }
         case "slideshow":
             sheet = .slideshow(startYearsAgo: parts.first.flatMap(Int.init) ?? 1)
         case "settings":

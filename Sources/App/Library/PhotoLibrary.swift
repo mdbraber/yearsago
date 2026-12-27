@@ -214,12 +214,13 @@ nonisolated struct PhotoQuery: Sendable {
 
     /// The photos for several days, in the background; the earliest year and
     /// hidden albums are looked up once for all of them.
-    @concurrent func counts(for days: [Date]) async -> Unchecked<[Date: [Int: [PHAsset]]]> {
+    /// `spreadDays: 3` gives the same week instead of the day itself.
+    @concurrent func counts(for days: [Date], spreadDays: Int = 0) async -> Unchecked<[Date: [Int: [PHAsset]]]> {
         let firstYear = earliestYear()
         let hidden = hiddenAlbumAssets()
         var result: [Date: [Int: [PHAsset]]] = [:]
         for day in days {
-            result[day] = assetsByYear(onSameDayAs: day, firstYear: firstYear, hiddenInAlbums: hidden)
+            result[day] = assetsByYear(onSameDayAs: day, spreadDays: spreadDays, firstYear: firstYear, hiddenInAlbums: hidden)
         }
         return Unchecked(result)
     }

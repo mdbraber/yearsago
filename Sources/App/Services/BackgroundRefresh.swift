@@ -41,7 +41,9 @@ enum BackgroundRefresh {
     /// background task refresh too).
     static func updateWidgetAndNotifications(model: AppModel, force: Bool = false) {
         let today = Date.now.dayKey
-        let key = "lastWidgetRefresh"
+        // A new key when the widget's data changes shape, so it is written
+        // again right after an update instead of tomorrow.
+        let key = "lastWidgetRefresh2"
         guard force || UserDefaults.standard.string(forKey: key) != today else { return }
         UserDefaults.standard.set(today, forKey: key)
         Task { await refresh(library: model.library, settings: model.settings) }
@@ -63,33 +65,49 @@ enum BackgroundRefresh {
         #if DEBUG
         print("YA widget/reminder counts for \(days.count) days: \(clock.now - t0) (in the background)")
         #endif
-        await writeWidget(days: Array(days.prefix(widgetDays)), counts: counts)
+        // Days in the coming week without memories show the same week in
+        // earlier years, as the app itself does.
+        let emptyDays = days.prefix(widgetDays).filter { (counts[$0] ?? [:]).isEmpty }
+        let week = emptyDays.isEmpty ? [:] : await PhotoQuery(settings: settings).counts(for: Array(emptyDays), spreadDays: 3).value
+        await writeWidget(days: days, counts: counts, week: week)
         await scheduleNotifications(days: Array(days.prefix(notificationDays)), counts: counts, settings: settings)
     }
 
     // MARK: Widget
 
-    private static func writeWidget(days: [Date], counts: [Date: [Int: [PHAsset]]]) async {
+    /// Photos per day the widget rotates through.
+    private static let widgetPhotos = 6
+
+    /// Counts for every day (the widget says when the next memories are);
+    /// photos for the coming week.
+    private static func writeWidget(days: [Date], counts: [Date: [Int: [PHAsset]]],
+                                    week: [Date: [Int: [PHAsset]]]) async {
         guard let folder = SharedStore.folder else { return }
         let calendar = Calendar.current
         var entries: [WidgetDay] = []
         var keep: Set<String> = []
-        for day in days {
+        for (index, day) in days.enumerated() {
             let byYear = counts[day] ?? [:]
             let thisYear = calendar.component(.year, from: day)
-            let years = byYear.keys.sorted(by: >)
             var entry = WidgetDay(date: day, count: byYear.values.reduce(0) { $0 + $1.count },
-                                  yearsAgo: years.map { thisYear - $0 })
-            // A favourite if there is one, else a photo from the most recent year.
-            let photos = years.flatMap { byYear[$0] ?? [] }.filter { $0.mediaType == .image }
-            if let pick = photos.first(where: \.isFavorite) ?? photos.first,
-               let image = await ImageLoader.image(for: pick, size: CGSize(width: 500, height: 500)),
-               let jpeg = image.jpegData(compressionQuality: 0.8) {
-                let name = "day-\(day.dayKey).jpg"
-                try? jpeg.write(to: folder.appending(path: name), options: .atomic)
-                entry.thumbnail = name
-                entry.thumbnailYearsAgo = thisYear - calendar.component(.year, from: pick.creationDate ?? day)
-                keep.insert(name)
+                                  yearsAgo: byYear.keys.sorted(by: >).map { thisYear - $0 })
+            if index < widgetDays {
+                var source = byYear
+                if source.isEmpty, let sameWeek = week[day], !sameWeek.isEmpty {
+                    source = sameWeek
+                    entry.isWeek = true
+                }
+                var photos: [WidgetPhoto] = []
+                for (n, asset) in pickPhotos(source).enumerated() {
+                    guard let image = await ImageLoader.image(for: asset, size: CGSize(width: 420, height: 420)),
+                          let jpeg = image.jpegData(compressionQuality: 0.8) else { continue }
+                    let name = "day-\(day.dayKey)-\(n).jpg"
+                    try? jpeg.write(to: folder.appending(path: name), options: .atomic)
+                    keep.insert(name)
+                    let year = calendar.component(.year, from: asset.creationDate ?? day)
+                    photos.append(WidgetPhoto(file: name, id: asset.localIdentifier, yearsAgo: thisYear - year))
+                }
+                if !photos.isEmpty { entry.photos = photos }
             }
             entries.append(entry)
         }
@@ -101,6 +119,23 @@ enum BackgroundRefresh {
         }
         SharedStore.save(WidgetSnapshot(days: entries, updated: .now))
         WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Up to `widgetPhotos` photos, one year after another (newest first),
+    /// favourites first within a year; no videos and no known documents.
+    private static func pickPhotos(_ byYear: [Int: [PHAsset]]) -> [PHAsset] {
+        var queues = byYear.keys.sorted(by: >).map { year in
+            (byYear[year] ?? [])
+                .filter { $0.mediaType == .image && !ImageAnalysis.isKnownDocument($0.localIdentifier) }
+                .sorted { $0.isFavorite && !$1.isFavorite }
+        }
+        var picks: [PHAsset] = []
+        while picks.count < widgetPhotos, queues.contains(where: { !$0.isEmpty }) {
+            for i in queues.indices where !queues[i].isEmpty && picks.count < widgetPhotos {
+                picks.append(queues[i].removeFirst())
+            }
+        }
+        return picks
     }
 
     // MARK: Notifications

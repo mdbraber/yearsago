@@ -25,6 +25,9 @@ enum ImageAnalysis {
 
     private static var documentCache = DocumentCache()
 
+    /// True for a photo already found to be a document.
+    static func isKnownDocument(_ id: String) -> Bool { documentCache[id] == true }
+
     /// How many photos are looked at at the same time.
     private static let parallel = 4
 

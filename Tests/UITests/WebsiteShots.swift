@@ -58,8 +58,9 @@ final class WebsiteShots: XCTestCase {
         let resultOther = springboard.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'YearsAgo'")).element(boundBy: 0)
         if result.waitForExistence(timeout: 3) { result.tap() } else { resultOther.tap() }
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
-        // The medium size is the second page.
-        springboard.swipeLeft()
+        // Sizes are pages: small, medium, large. YA_WIDGET_PAGE picks one.
+        let page = Int(ProcessInfo.processInfo.environment["YA_WIDGET_PAGE"] ?? "") ?? 1
+        for _ in 0..<page { springboard.swipeLeft(); RunLoop.current.run(until: Date().addingTimeInterval(0.6)) }
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         keep("sizes", springboard.screenshot())
         // Its label starts with a space (" Add Widget").
@@ -69,6 +70,8 @@ final class WebsiteShots: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         let done = springboard.buttons["Done"].firstMatch
         if done.waitForExistence(timeout: 3) { done.tap() }
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCUIDevice.shared.press(.home)   // to the first page
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         keep("home-widget", springboard.screenshot())
     }
