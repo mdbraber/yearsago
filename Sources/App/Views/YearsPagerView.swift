@@ -128,8 +128,8 @@ struct YearsPagerView: View {
             // The bar stays put while the pages move underneath.
             if let page = pages.first(where: { $0.id == selection }) {
                 header(for: page, years: years)
-                    .animation(.snappy, value: selection)
-                    .animation(.snappy, value: feedYear)
+                    .animation(.easeOut(duration: 0.2), value: selection)
+                    .animation(.easeOut(duration: 0.2), value: feedYear)
             }
         }
         .ignoresSafeArea()

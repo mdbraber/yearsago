@@ -12,15 +12,13 @@ struct TodayView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
             if model.library.status == .limited { limitedBanner.padding(.top, 12) }
-            if let memories = model.memories {
-                if memories.years.isEmpty {
-                    emptyState
-                } else {
-                    if memories.isWeekFallback { fallbackBanner.padding(.top, 12) }
-                    content(memories)
-                }
+            if let memories = model.memories, memories.years.isEmpty {
+                emptyState
             } else {
-                LoadingPrints()
+                if model.memories?.isWeekFallback == true { fallbackBanner.padding(.top, 12) }
+                // The same layout while loading and after, so nothing moves
+                // when the photos arrive.
+                content(model.memories)
             }
         }
         .background(Palette.paper.ignoresSafeArea())
@@ -61,32 +59,48 @@ struct TodayView: View {
     }
 
     @ViewBuilder
-    private func content(_ memories: DayMemories) -> some View {
-        let start = memories.years.first?.yearsAgo ?? 1
+    private func content(_ memories: DayMemories?) -> some View {
+        let start = memories?.years.first?.yearsAgo ?? 1
         Spacer(minLength: 8).frame(maxHeight: 36)
-        Button {
-            model.path.append(.years(startYearsAgo: start))
-        } label: {
-            PolaroidStack(items: highlights(memories), shuffle: 0)
-                .frame(height: 230)
-                .contentShape(Rectangle())
+        Group {
+            if let memories {
+                Button {
+                    model.path.append(.years(startYearsAgo: start))
+                } label: {
+                    PolaroidStack(items: highlights(memories), shuffle: 0)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show the photos")
+            } else {
+                LoadingPrints()
+            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Show the photos")
+        .frame(height: 230)
         VStack(spacing: 2) {
-            Text(memories.count == 1 ? String(localized: "1 memory") : String(localized: "\(memories.count) memories"))
-                .font(.system(size: 26, weight: .black, design: .rounded))
-            Text(memories.years.count == 1
-                 ? String(localized: "from 1 year")
-                 : String(localized: "from \(memories.years.count) different years"))
-                .font(.system(size: 14, weight: .bold, design: .rounded))
-                .foregroundStyle(Palette.muted)
+            if let memories {
+                Text(memories.count == 1 ? String(localized: "1 memory") : String(localized: "\(memories.count) memories"))
+                    .font(.system(size: 26, weight: .black, design: .rounded))
+                Text(memories.years.count == 1
+                     ? String(localized: "from 1 year")
+                     : String(localized: "from \(memories.years.count) different years"))
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+            } else {
+                Text("Looking back…")
+                    .font(.system(size: 26, weight: .black, design: .rounded))
+                Text("Finding this day in your photos")
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+            }
         }
         .padding(.top, 44)
         // The one thing to press: right under the photos, mid-screen.
         BigButton(title: "Watch everything", systemImage: "play.fill") {
             model.path.append(.years(startYearsAgo: start))
         }
+        .disabled(memories == nil)
+        .opacity(memories == nil ? 0.45 : 1)
         .padding(.horizontal, 32)
         .padding(.top, 18)
         Spacer(minLength: 16)
@@ -95,30 +109,46 @@ struct TodayView: View {
             Text("Or go to a year")
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
                 .foregroundStyle(Palette.muted)
-            YearBubbles(years: memories.years) { yearsAgo in
-                model.path.append(.years(startYearsAgo: yearsAgo))
-            }
-            if let summary = model.placeSummary, !summary.places.isEmpty {
-                Button { model.sheet = .places } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: "mappin.and.ellipse")
-                        Text(PlaceSummary.list(summary.places.map(\.name), max: 3))
-                            .lineLimit(1)
-                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .heavy))
-                    }
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Palette.muted)
-                    .padding(.horizontal, 12).padding(.vertical, 7)
+            if let memories {
+                YearBubbles(years: memories.years) { yearsAgo in
+                    model.path.append(.years(startYearsAgo: yearsAgo))
                 }
-                .buttonStyle(.plain)
-                .padding(.top, 2)
-                .padding(.horizontal, 20)
-                .transition(.opacity)
-                .accessibilityHint("Shows the places on a map")
+            } else {
+                // Placeholders the size of the year buttons.
+                HStack(spacing: 8) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        Capsule().fill(Palette.card).frame(width: 84, height: 38)
+                    }
+                }
+                .padding(.vertical, 6)
             }
+            // Room for the places line is kept even before it has loaded.
+            Group {
+                if let summary = model.placeSummary, !summary.places.isEmpty {
+                    Button { model.sheet = .places } label: {
+                        HStack(spacing: 5) {
+                            Image(systemName: "mappin.and.ellipse")
+                            Text(PlaceSummary.list(summary.places.map(\.name), max: 3))
+                                .lineLimit(1)
+                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .heavy))
+                        }
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Palette.muted)
+                        .padding(.horizontal, 12).padding(.vertical, 7)
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.horizontal, 20)
+                    .transition(.opacity)
+                    .accessibilityHint("Shows the places on a map")
+                } else {
+                    Color.clear
+                }
+            }
+            .frame(height: 30)
+            .padding(.top, 2)
         }
         .padding(.bottom, 14)
-        .animation(.snappy, value: model.placeSummary)
+        .animation(.easeOut(duration: 0.2), value: model.placeSummary)
     }
 
     /// One photo from each of the first three years.
@@ -277,53 +307,30 @@ struct YearBubbles: View {
     }
 }
 
-/// While the day loads: three blank prints in the year colours taking turns
-/// on top of the stack, the way the photos will appear.
+/// While the day loads: three blank prints where the photos will be, with
+/// a spinner in the front one.
 struct LoadingPrints: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var turn = 0
-
     private let tilts: [Double] = [-2, -11, 10]
     private let offsets: [CGSize] = [CGSize(width: 0, height: -6), CGSize(width: -58, height: 14), CGSize(width: 58, height: 18)]
 
     var body: some View {
-        VStack(spacing: 28) {
-            Spacer()
-            ZStack {
-                ForEach(0..<3, id: \.self) { index in
-                    let slot = (index + turn) % 3
-                    RoundedRectangle(cornerRadius: 3)
-                        .fill(Palette.fill(yearsAgo: index + 1))
-                        .opacity(0.35)
-                        .frame(width: 160, height: 180)
-                        .padding(9)
-                        .padding(.bottom, 26)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: 6))
-                        .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
-                        .rotationEffect(.degrees(tilts[slot]))
-                        .offset(offsets[slot])
-                        .zIndex(Double(3 - slot))
-                }
-            }
-            .frame(height: 230)
-            VStack(spacing: 4) {
-                Text("Looking back…")
-                    .font(.system(size: 22, weight: .black, design: .rounded))
-                Text("Finding this day in your photos")
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.muted)
-            }
-            Spacer()
-            Spacer()
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-        .task {
-            guard !reduceMotion else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(900))
-                withAnimation(.spring(duration: 0.6, bounce: 0.25)) { turn += 1 }
+        ZStack {
+            ForEach(0..<3, id: \.self) { slot in
+                RoundedRectangle(cornerRadius: 3)
+                    .fill(Palette.card)
+                    .frame(width: 160, height: 180)
+                    .overlay {
+                        if slot == 0 { ProgressView().controlSize(.large).tint(Palette.muted) }
+                    }
+                    .padding(9)
+                    .padding(.bottom, 26)
+                    .background(Color.white, in: RoundedRectangle(cornerRadius: 6))
+                    .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
+                    .rotationEffect(.degrees(tilts[slot]))
+                    .offset(offsets[slot])
+                    .zIndex(Double(3 - slot))
             }
         }
+        .accessibilityLabel("Loading")
     }
 }

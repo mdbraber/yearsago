@@ -87,17 +87,23 @@ struct YearSticker: View {
         VStack(spacing: 1) {
             Text(yearsAgoText(yearsAgo))
                 .font(.system(size: 19, weight: .black, design: .rounded))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             HStack(spacing: 4) {
                 if let systemImage { Image(systemName: systemImage) }
                 Text(subtitle)
             }
             .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             .opacity(0.92)
         }
         .foregroundStyle(Palette.onYear)
         .padding(.horizontal, 18)
         .padding(.vertical, 7)
-        .frame(maxWidth: 220)
+        // A fixed width: sized to its text, it changed width with every
+        // photo ("Saturday 10:00", "Wednesday 11:13") and bounced the header.
+        .frame(width: 220)
         .background {
             if let progress {
                 GeometryReader { geo in
@@ -106,7 +112,7 @@ struct YearSticker: View {
                         .frame(width: geo.size.width * min(max(progress, 0), 1))
                 }
                 .clipShape(RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 18, style: .continuous))
-                .animation(.snappy, value: progress)
+                .animation(.easeOut(duration: 0.2), value: progress)
             }
         }
         .themedBox(Palette.fill(yearsAgo: yearsAgo), cornerRadius: 18)
