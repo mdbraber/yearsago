@@ -15,6 +15,10 @@ struct Pager<ID: Hashable, Page: View>: View {
 
     @State private var offset: CGFloat = 0
     @State private var axis: Axis?
+    /// Where the drag that set `axis` started: a new start is a new drag
+    /// (a drag the system cancels never reports its end).
+    @State private var axisStart: CGPoint?
+    @GestureState private var touching = false
     @State private var settling = false
     /// True while a swipe moves the pages, and a moment after: taps on the
     /// pages are ignored then (the finger often lifts over the photo it
@@ -44,18 +48,37 @@ struct Pager<ID: Hashable, Page: View>: View {
             .contentShape(Rectangle())
             .environment(\.pagerIsSwiping, swiping)
             .simultaneousGesture(drag(width: width, height: geo.size.height, index: index))
+            .onChange(of: touching) { _, now in
+                guard !now else { return }
+                // The drag is over; if it was cancelled rather than ended,
+                // slide back and accept taps again.
+                Task {
+                    try? await Task.sleep(for: .milliseconds(60))
+                    guard !settling else { return }
+                    axis = nil
+                    axisStart = nil
+                    if offset != 0 { withAnimation(.easeOut(duration: 0.2)) { offset = 0 } }
+                    endSwipe()
+                }
+            }
         }
     }
 
     private func drag(width: CGFloat, height: CGFloat, index: Int) -> some Gesture {
         DragGesture(minimumDistance: 12)
+            .updating($touching) { _, state, _ in state = true }
             .onChanged { value in
                 guard !settling else { return }
+                if axisStart != value.startLocation {
+                    axis = nil
+                    axisStart = value.startLocation
+                }
                 if axis == nil {
                     let horizontal = abs(value.translation.width) > abs(value.translation.height)
                     let inControls = value.startLocation.y > height - controlsHeight
                     axis = horizontal && !inControls ? .horizontal : .vertical
-                    if axis == .horizontal { swiping = true }
+                    // Any drag, also up and down, is no tap.
+                    swiping = true
                 }
                 guard axis == .horizontal else { return }
                 var x = value.translation.width
@@ -65,8 +88,11 @@ struct Pager<ID: Hashable, Page: View>: View {
                 offset = x
             }
             .onEnded { value in
-                defer { axis = nil }
-                guard axis == .horizontal, !settling else { return }
+                defer { axis = nil; axisStart = nil }
+                guard axis == .horizontal, !settling else {
+                    if !settling { endSwipe() }
+                    return
+                }
                 let moved = value.translation.width
                 let flung = value.predictedEndTranslation.width
                 if index == 0, let onSwipeBeforeFirst, moved > width * 0.35 || flung > width * 0.8 {

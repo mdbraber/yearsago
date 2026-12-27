@@ -349,30 +349,44 @@ struct MosaicView: View {
 
     var body: some View {
         GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: 12) {
-                    HStack {
-                        Text(summary)
-                            .font(.system(size: 13, weight: .heavy, design: .rounded))
-                            .foregroundStyle(Palette.muted)
-                        Spacer()
-                    }
-                    .frame(height: 30)
-                    .padding(.horizontal, 6)
-                    grid(width: geo.size.width - 16,
-                         fillHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom - topSpace - bottomSpace)
+            let width = geo.size.width - 16
+            let fillHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom - topSpace - bottomSpace
+            let content = VStack(spacing: 12) {
+                HStack {
+                    Text(summary)
+                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        .foregroundStyle(Palette.muted)
+                    Spacer()
                 }
-                .padding(.horizontal, 8)
-                .padding(.bottom, bottomSpace)
+                .frame(height: 30)
+                .padding(.horizontal, 6)
+                grid(width: width, fillHeight: fillHeight)
             }
-            .scrollIndicators(.hidden)
-            // A grid that fits doesn't move at all; a longer one scrolls in
-            // the space below the year bar, never underneath it.
-            .scrollBounceBehavior(.basedOnSize)
-            .clipped()
+            .padding(.horizontal, 8)
+            .padding(.bottom, bottomSpace)
+            // A grid that fits (nearly always: rows grow to fill the screen)
+            // stands still; only a longer one scrolls, in the space below the
+            // year bar, never underneath it.
+            Group {
+                if naturalHeight(width: width) <= fillHeight + 1 {
+                    content
+                } else {
+                    ScrollView { content }
+                        .scrollIndicators(.hidden)
+                        .clipped()
+                }
+            }
             .padding(.top, 150)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .background(Palette.paper.ignoresSafeArea())
+    }
+
+    /// The grid's height before rows grow to fill the screen.
+    private func naturalHeight(width: CGFloat) -> CGFloat {
+        let cell = (width - gap * 2) / 3
+        let blocks = Self.layout(count: group.items.count)
+        return blocks.map { $0.shape.units * cell }.reduce(0, +) + gap * CGFloat(max(blocks.count - 1, 0))
     }
 
     private var summary: String {
