@@ -22,24 +22,21 @@ enum ImageAnalysis {
 
     private static var documentCache = DocumentCache()
 
+    /// How many photos are looked at at the same time.
+    private static let parallel = 4
+
     /// Removes photos of documents and folds near-identical photos into one.
     static func refine(_ items: [MemoryItem], settings: Settings) async -> [MemoryItem] {
         var items = items
         if settings.skipDocuments {
-            var kept: [MemoryItem] = []
-            for item in items {
-                if item.kind == .video { kept.append(item); continue }
-                if let known = documentCache[item.id] {
-                    if !known { kept.append(item) }
-                    continue
-                }
-                guard let image = await thumbnail(item.asset) else { kept.append(item); continue }
-                let isDocument = await Self.isDocument(Unchecked(image))
-                documentCache[item.id] = isDocument
-                if !isDocument { kept.append(item) }
+            let unknown = items.filter { $0.kind != .video && documentCache[$0.id] == nil }
+            let found = await forEach(unknown) { item -> Bool? in
+                guard let image = await thumbnail(item.asset) else { return nil }
+                return await isDocument(Unchecked(image))
             }
-            documentCache.save()
-            items = kept
+            for (id, isDocument) in found { if let isDocument { documentCache[id] = isDocument } }
+            if !found.isEmpty { documentCache.save() }
+            items = items.filter { $0.kind == .video || documentCache[$0.id] != true }
         }
         if settings.collapseSimilar {
             items = await collapse(items)
@@ -47,7 +44,53 @@ enum ImageAnalysis {
         return items
     }
 
+    /// Runs `work` for every item, a few at a time; results by item id.
+    private static func forEach<T: Sendable>(_ items: [MemoryItem],
+                                             _ work: @escaping (MemoryItem) async -> T) async -> [String: T] {
+        guard !items.isEmpty else { return [:] }
+        let boxed = items.map { Unchecked($0) }
+        let job = Unchecked(work)
+        return await withTaskGroup(of: (String, T).self) { group in
+            var results: [String: T] = [:]
+            var index = 0
+            while index < boxed.count && index < parallel {
+                let item = boxed[index]
+                index += 1
+                group.addTask { [item, job] in await Self.run(job, item) }
+            }
+            while let (id, value) = await group.next() {
+                results[id] = value
+                if index < boxed.count {
+                    let item = boxed[index]
+                    index += 1
+                    group.addTask { [item, job] in await Self.run(job, item) }
+                }
+            }
+            return results
+        }
+    }
+
+    private static func run<T: Sendable>(_ job: Unchecked<(MemoryItem) async -> T>,
+                                         _ item: Unchecked<MemoryItem>) async -> (String, T) {
+        (item.value.id, await job.value(item.value))
+    }
+
     private static func collapse(_ items: [MemoryItem]) async -> [MemoryItem] {
+        // Only photos taken close in time to another photo can be part of a
+        // series, so only those need a feature print (most photos don't).
+        let candidates = items.indices.filter { index in
+            guard items[index].kind != .video else { return false }
+            let near = { (other: Int) in
+                items.indices.contains(other) && items[other].kind != .video
+                    && abs(items[other].date.timeIntervalSince(items[index].date)) < similarWindow
+            }
+            return near(index - 1) || near(index + 1)
+        }.map { items[$0] }
+        let prints = await forEach(candidates) { item -> Unchecked<FeaturePrintObservation>? in
+            guard let image = await thumbnail(item.asset) else { return nil }
+            return await featurePrint(Unchecked(image))
+        }
+
         var result: [MemoryItem] = []
         var lastPrint: Unchecked<FeaturePrintObservation>?
         for item in items {
@@ -56,12 +99,7 @@ enum ImageAnalysis {
                 lastPrint = nil
                 continue
             }
-            let print: Unchecked<FeaturePrintObservation>?
-            if let image = await thumbnail(item.asset) {
-                print = await featurePrint(Unchecked(image))
-            } else {
-                print = nil
-            }
+            let print = prints[item.id] ?? nil
             if let previous = result.last, previous.kind != .video,
                item.date.timeIntervalSince(previous.date) < similarWindow,
                let a = lastPrint, let b = print,

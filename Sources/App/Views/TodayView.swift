@@ -20,9 +20,7 @@ struct TodayView: View {
                     content(memories)
                 }
             } else {
-                Spacer()
-                ProgressView().controlSize(.large)
-                Spacer()
+                LoadingPrints()
             }
         }
         .background(Palette.paper.ignoresSafeArea())
@@ -276,5 +274,56 @@ struct YearBubbles: View {
         .buttonStyle(.plain)
         .accessibilityLabel("\(yearsAgoText(group.yearsAgo)), \(group.items.count) memories")
         .transition(.scale(scale: 0.6).combined(with: .opacity))
+    }
+}
+
+/// While the day loads: three blank prints in the year colours taking turns
+/// on top of the stack, the way the photos will appear.
+struct LoadingPrints: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var turn = 0
+
+    private let tilts: [Double] = [-2, -11, 10]
+    private let offsets: [CGSize] = [CGSize(width: 0, height: -6), CGSize(width: -58, height: 14), CGSize(width: 58, height: 18)]
+
+    var body: some View {
+        VStack(spacing: 28) {
+            Spacer()
+            ZStack {
+                ForEach(0..<3, id: \.self) { index in
+                    let slot = (index + turn) % 3
+                    RoundedRectangle(cornerRadius: 3)
+                        .fill(Palette.fill(yearsAgo: index + 1))
+                        .opacity(0.35)
+                        .frame(width: 160, height: 180)
+                        .padding(9)
+                        .padding(.bottom, 26)
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: 6))
+                        .shadow(color: .black.opacity(0.18), radius: 10, y: 6)
+                        .rotationEffect(.degrees(tilts[slot]))
+                        .offset(offsets[slot])
+                        .zIndex(Double(3 - slot))
+                }
+            }
+            .frame(height: 230)
+            VStack(spacing: 4) {
+                Text("Looking back…")
+                    .font(.system(size: 22, weight: .black, design: .rounded))
+                Text("Finding this day in your photos")
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+            }
+            Spacer()
+            Spacer()
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .task {
+            guard !reduceMotion else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(900))
+                withAnimation(.spring(duration: 0.6, bounce: 0.25)) { turn += 1 }
+            }
+        }
     }
 }

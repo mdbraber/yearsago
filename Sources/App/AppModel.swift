@@ -48,6 +48,7 @@ final class AppModel {
     /// Favourite changes made here, until Photos reports them back.
     private var favouriteOverrides: [String: Bool] = [:]
     private var loadTask: Task<Void, Never>?
+    @ObservationIgnored private var dayCache = DayCache()
 
     var isToday: Bool { Calendar.current.isDateInToday(date) }
 
@@ -63,6 +64,13 @@ final class AppModel {
         isLoading = true
         defer { isLoading = false }
         let day = date
+        // Another day than the one shown: show the loading screen, never
+        // the previous day's photos.
+        if memories?.date != day {
+            memories = nil
+            placeSummary = nil
+            favouriteOverrides = [:]
+        }
         var byYear = library.assetsByYear(onSameDayAs: day, settings: settings)
         var fallback = false
         if byYear.isEmpty {
@@ -70,25 +78,30 @@ final class AppModel {
             fallback = !byYear.isEmpty
         }
         let thisYear = Calendar.current.component(.year, from: day)
-        // Show the day's photos at once; leaving out documents and folding
-        // similar photos (slow, it looks at every photo) follows below.
-        // Without this, a newly picked day kept showing the previous day.
-        if memories?.date != day {
-            let quick = byYear.keys.sorted(by: >).map { year in
-                YearGroup(year: year, yearsAgo: thisYear - year, items: byYear[year, default: []].map(MemoryItem.init))
-            }
-            memories = DayMemories(date: day, isWeekFallback: fallback, years: quick)
-            favouriteOverrides = [:]
-            placeSummary = nil
-        }
+        let signature = DayCache.signature(settings: settings, ids: byYear.values.flatMap { $0.map(\.localIdentifier) })
         var groups: [YearGroup] = []
-        for year in byYear.keys.sorted(by: >) {
-            let items = await ImageAnalysis.refine(byYear[year, default: []].map(MemoryItem.init), settings: settings)
-            if Task.isCancelled { return }
-            if !items.isEmpty {
-                groups.append(YearGroup(year: year, yearsAgo: thisYear - year, items: items))
+        if let kept = dayCache.kept(day: day.dayKey, signature: signature) {
+            // Analysed before, and nothing changed: no need to look again.
+            for year in byYear.keys.sorted(by: >) {
+                let items = byYear[year, default: []].compactMap { asset -> MemoryItem? in
+                    guard let similar = kept[asset.localIdentifier] else { return nil }
+                    var item = MemoryItem(asset: asset)
+                    item.similarCount = similar
+                    return item
+                }
+                if !items.isEmpty { groups.append(YearGroup(year: year, yearsAgo: thisYear - year, items: items)) }
             }
+        } else {
+            for year in byYear.keys.sorted(by: >) {
+                let items = await ImageAnalysis.refine(byYear[year, default: []].map(MemoryItem.init), settings: settings)
+                if Task.isCancelled { return }
+                if !items.isEmpty { groups.append(YearGroup(year: year, yearsAgo: thisYear - year, items: items)) }
+            }
+            var kept: [String: Int] = [:]
+            for group in groups { for item in group.items { kept[item.id] = item.similarCount } }
+            dayCache.store(day: day.dayKey, signature: signature, kept: kept)
         }
+        if Task.isCancelled { return }
         memories = DayMemories(date: day, isWeekFallback: fallback, years: groups)
         favouriteOverrides = [:]
         placeSummary = nil

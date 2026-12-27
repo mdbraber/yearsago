@@ -1291,6 +1291,34 @@
         }
       }
     },
+    "Finding this day in your photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Tag in deinen Fotos wird gesucht"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Buscando este día en tus fotos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recherche de ce jour dans tes photos"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze dag zoeken in je foto's"
+          }
+        }
+      }
+    },
     "Flash" : {
       "localizations" : {
         "de" : {
@@ -1735,6 +1763,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Terugkijken vanaf"
+          }
+        }
+      }
+    },
+    "Looking back…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurückblicken…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mirando atrás…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retour en arrière…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terugkijken…"
           }
         }
       }

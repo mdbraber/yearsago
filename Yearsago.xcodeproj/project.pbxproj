@@ -45,6 +45,7 @@
 		CF7837CAAAB534F346FC26A4 /* ThenNowEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07B7302DF5CB029398AADCA5 /* ThenNowEditor.swift */; };
 		F661A16AAAA527704731740A /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158F5C8EE86B849190C58695 /* Palette.swift */; };
 		F6AB716B00C8CF9800A26B90 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C9FA79FA8A396D5F4471923 /* Models.swift */; };
+		F73691EFDB68BBB0CEB1DC49 /* DayCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BDE520970E46AD1EBEC528 /* DayCache.swift */; };
 		FEACB53AA959FC8E385C4A22 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAE3BDD8D40378D5BB0B0E6E /* Settings.swift */; };
 /* End PBXBuildFile section */
 
@@ -104,6 +105,7 @@
 		6838F79049E6E3E9ED56F7EA /* CameraController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraController.swift; sourceTree = "<group>"; };
 		68447109C32FDED3A27AC328 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		6AC848A79378E7807769005C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		70BDE520970E46AD1EBEC528 /* DayCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayCache.swift; sourceTree = "<group>"; };
 		77E13CB3EDB0C903A922389B /* Yearsago.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Yearsago.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8C9FA79FA8A396D5F4471923 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		936AE3E1452C4155ED18C374 /* YearsagoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearsagoApp.swift; sourceTree = "<group>"; };
@@ -185,6 +187,7 @@
 		50D2A7F3359D1761039E5ED3 /* Library */ = {
 			isa = PBXGroup;
 			children = (
+				70BDE520970E46AD1EBEC528 /* DayCache.swift */,
 				E551FDFC9D08C2F8BEEC21EA /* ImageAnalysis.swift */,
 				9F630F793127D4C824B0EEBD /* ImageLoader.swift */,
 				0AFFC0E4F75A6FF52946F8C9 /* LibraryWriter.swift */,
@@ -406,6 +409,7 @@
 				314A684853D891EA089922CE /* BackgroundRefresh.swift in Sources */,
 				483F5D73F6C6C3EFEB25557C /* CameraController.swift in Sources */,
 				5B520C80EED50D94EA97A8E8 /* Components.swift in Sources */,
+				F73691EFDB68BBB0CEB1DC49 /* DayCache.swift in Sources */,
 				25F7CE396934648C15877315 /* ImageAnalysis.swift in Sources */,
 				181C7167A83769AA665B2F4E /* ImageLoader.swift in Sources */,
 				C5373C1D0E632E46D998AEB4 /* LibraryWriter.swift in Sources */,
@@ -519,7 +523,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "$(YA_TEAM)";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -633,7 +637,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "$(YA_TEAM)";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
