@@ -13,7 +13,7 @@ struct DayCache {
 
     private var entries: [String: Entry]
     private let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        .appending(path: "days.json")
+        .appending(path: "days-v2.json")
 
     init() {
         entries = (try? JSONDecoder().decode([String: Entry].self, from: Data(contentsOf: url))) ?? [:]

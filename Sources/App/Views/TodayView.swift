@@ -53,7 +53,7 @@ struct TodayView: View {
             Spacer()
             HStack(spacing: 10) {
                 if !model.isToday {
-                    RoundButton(systemImage: "arrow.uturn.backward") { model.show(date: .now) }
+                    RoundButton(systemImage: "arrow.uturn.backward") { model.show(date: AppModel.today) }
                         .accessibilityLabel("Back to today")
                 }
                 RoundButton(systemImage: "calendar") { model.sheet = .calendar }

@@ -32,7 +32,7 @@ final class AppModel {
     let places = PlaceNames()
 
     /// The day being looked back from; today unless picked in the calendar.
-    var date = Calendar.current.startOfDay(for: .now)
+    var date = Calendar.current.startOfDay(for: AppModel.today)
     private(set) var memories: DayMemories?
     /// Where the day's memories were taken; filled in after loading.
     private(set) var placeSummary: PlaceSummary?
@@ -50,7 +50,7 @@ final class AppModel {
     private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var dayCache = DayCache()
 
-    var isToday: Bool { Calendar.current.isDateInToday(date) }
+    var isToday: Bool { Calendar.current.isDate(date, inSameDayAs: Self.today) }
 
     // MARK: Loading
 
@@ -167,7 +167,7 @@ final class AppModel {
     /// the user was looking at today, and loads if nothing is loaded yet.
     func becameActive() {
         library.refreshStatus()
-        let today = Calendar.current.startOfDay(for: .now)
+        let today = Calendar.current.startOfDay(for: Self.today)
         if followsToday && date != today {
             date = today
             path = []
@@ -175,6 +175,15 @@ final class AppModel {
         } else if memories == nil {
             reload()
         }
+    }
+
+    /// Today; in debug builds `-YADate 2026-12-27` pretends it is another
+    /// day (screenshots of the sample library, whose photos have one date).
+    static var today: Date {
+        #if DEBUG
+        if let key = UserDefaults.standard.string(forKey: "YADate"), let day = Date.fromDayKey(key) { return day }
+        #endif
+        return .now
     }
 
     /// False while the user looks at a day picked in the calendar.
@@ -243,7 +252,7 @@ final class AppModel {
         sheet = nil
         switch url.host() {
         case "today":
-            show(date: .now)
+            show(date: Self.today)
         case "date":
             if let key = parts.first, let day = Date.fromDayKey(key) { show(date: day) }
         case "year":

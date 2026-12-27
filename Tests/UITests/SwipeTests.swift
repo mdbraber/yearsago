@@ -118,6 +118,21 @@ final class SwipeTests: XCTestCase {
         shot.name = "share-card"
         shot.lifetime = .keepAlways
         add(shot)
+
+        // The message can go on the photo or below it instead.
+        app.buttons["Done"].firstMatch.tap()
+        for place in ["On the photo", "Below the photo", "Above the photo"] {
+            app.buttons["Card options"].tap()
+            app.buttons["Message"].firstMatch.tap()
+            let choice = app.buttons[place].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 3), "\(place) in the card options")
+            choice.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            let placed = XCTAttachment(screenshot: app.screenshot())
+            placed.name = "share-card-\(place)"
+            placed.lifetime = .keepAlways
+            add(placed)
+        }
     }
 
     func testSwipingUpOnAPhotoGoesBackToTheGrid() {

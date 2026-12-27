@@ -7,11 +7,14 @@ import Vision
 /// On-device image analysis: spotting photos of documents and series of
 /// near-identical shots. Nothing leaves the phone.
 enum ImageAnalysis {
-    /// Classification labels that mean "a picture of paper or text".
+    /// Classification labels that mean "a picture of paper or text". Only
+    /// the unmistakable ones: broad labels such as "text", "paper" or
+    /// "poster" also fire on street scenes, shop fronts and holiday photos.
     nonisolated static let documentLabels: Set<String> = [
-        "document", "receipt", "text", "paper", "handwriting", "screenshot",
-        "menu", "printed_page", "envelope", "whiteboard", "blackboard", "poster",
+        "document", "receipt", "screenshot", "printed_page", "handwriting", "whiteboard",
     ]
+    /// How sure the classifier must be before a photo counts as a document.
+    nonisolated static let documentConfidence: Float = 0.85
 
     /// Feature-print distance below which two photos count as the same shot.
     /// Distances for the current Vision model run from 0 (identical) to
@@ -130,12 +133,12 @@ enum ImageAnalysis {
     @concurrent nonisolated private static func isDocument(_ image: Unchecked<CGImage>) async -> Bool {
         let cgImage = image.value
         if let segment = try? await DetectDocumentSegmentationRequest().perform(on: cgImage),
-           segment.confidence > 0.9,
-           segment.boundingBox.width * segment.boundingBox.height > 0.35 {
+           segment.confidence > 0.97,
+           segment.boundingBox.width * segment.boundingBox.height > 0.6 {
             return true
         }
         if let labels = try? await ClassifyImageRequest().perform(on: cgImage) {
-            return labels.contains { documentLabels.contains($0.identifier) && $0.confidence > 0.6 }
+            return labels.contains { documentLabels.contains($0.identifier) && $0.confidence > documentConfidence }
         }
         return false
     }
@@ -162,10 +165,12 @@ enum ImageAnalysis {
 private struct DocumentCache {
     private var values: [String: Bool]
     private let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        .appending(path: "documents.json")
+        .appending(path: "documents-v2.json")
 
     init() {
         values = (try? JSONDecoder().decode([String: Bool].self, from: Data(contentsOf: url))) ?? [:]
+        // Verdicts of the earlier, looser check.
+        try? FileManager.default.removeItem(at: url.deletingLastPathComponent().appending(path: "documents.json"))
     }
 
     subscript(id: String) -> Bool? {

@@ -92,6 +92,20 @@ func renderPNG<V: View>(_ view: V, size: CGSize, name: String) throws -> URL {
     return url
 }
 
+/// Where the personal message goes on the share card.
+enum MessagePlacement: String, CaseIterable, Identifiable {
+    case top, onPhoto, belowPhoto
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .top: "Above the photo"
+        case .onPhoto: "On the photo"
+        case .belowPhoto: "Below the photo"
+        }
+    }
+}
+
 /// A 9:16 card for stories: the photo as a print with "5 years ago today",
 /// and, if chosen, the place, a personal note and a yearsago.org footer.
 struct StoryCard: View {
@@ -100,16 +114,19 @@ struct StoryCard: View {
     let date: Date
     let place: String?
     var note: String = ""
+    var notePlacement: MessagePlacement = .top
     var showFooter = true
 
     private var trimmedNote: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
+    /// A message above or below the print makes the photo a little smaller.
+    private var noteTakesRoom: Bool { !trimmedNote.isEmpty && notePlacement != .onPhoto }
 
     var body: some View {
         ZStack {
             Image(uiImage: image).resizable().scaledToFill()
                 .blur(radius: 60).overlay(Color.black.opacity(0.2))
                 .frame(width: 1080, height: 1920).clipped()
-            VStack(spacing: trimmedNote.isEmpty ? 70 : 54) {
+            VStack(spacing: noteTakesRoom ? 54 : 70) {
                 // "1 year ago (2025)"
                 Text(verbatim: "\(yearsAgoText(yearsAgo)) (\(Calendar.current.component(.year, from: date)))")
                     .font(.system(size: 72, weight: .black, design: .rounded))
@@ -120,20 +137,19 @@ struct StoryCard: View {
                 .background(Palette.fill(yearsAgo: yearsAgo), in: RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 50, style: .continuous))
                 .background(RoundedRectangle(cornerRadius: 50, style: .continuous).fill(.black.opacity(0.2)).offset(y: 14))
 
-                // The personal message, centred at the top under the heading.
-                if !trimmedNote.isEmpty {
-                    Text(trimmedNote)
-                        .font(.system(size: 46, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.6)
-                        .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
-                        .frame(maxWidth: 900)
-                }
+                if !trimmedNote.isEmpty, notePlacement == .top { noteText }
 
                 Image(uiImage: image).resizable().scaledToFill()
-                    .frame(width: 820, height: trimmedNote.isEmpty ? 980 : 860).clipped()
+                    .frame(width: 820, height: noteTakesRoom ? 860 : 980).clipped()
+                    .overlay(alignment: .bottom) {
+                        if !trimmedNote.isEmpty, notePlacement == .onPhoto {
+                            noteText
+                                .padding(.horizontal, 40).padding(.top, 120).padding(.bottom, 44)
+                                .frame(width: 820)
+                                .background(LinearGradient(colors: [.clear, .black.opacity(0.55)],
+                                                           startPoint: .top, endPoint: .bottom))
+                        }
+                    }
                     .padding(28).padding(.bottom, place == nil ? 28 : 90)
                     .background(Color.white)
                     .overlay(alignment: .bottom) {
@@ -149,6 +165,8 @@ struct StoryCard: View {
                     }
                     .shadow(color: .black.opacity(0.3), radius: 40, y: 20)
 
+                if !trimmedNote.isEmpty, notePlacement == .belowPhoto { noteText }
+
                 if showFooter {
                     Text(verbatim: "yearsago.org")
                         .font(.system(size: 30, weight: .heavy, design: .rounded))
@@ -156,6 +174,17 @@ struct StoryCard: View {
                 }
             }
         }
+    }
+
+    private var noteText: some View {
+        Text(trimmedNote)
+            .font(.system(size: 46, weight: .heavy, design: .rounded))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .lineLimit(3)
+            .minimumScaleFactor(0.6)
+            .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+            .frame(maxWidth: 900)
     }
 }
 
@@ -184,6 +213,7 @@ struct CardPreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("cardShowsFooter") private var showFooter = true
     @AppStorage("cardShowsPlace") private var showPlace = true
+    @AppStorage("cardMessagePlacement") private var notePlacement = MessagePlacement.top
     @State private var note = ""
     @State private var shareItems: ShareItems?
     @State private var saved = false
@@ -191,7 +221,7 @@ struct CardPreviewSheet: View {
 
     private var card: StoryCard {
         StoryCard(image: preview.image, yearsAgo: preview.yearsAgo, date: preview.date,
-                  place: showPlace ? preview.place : nil, note: note, showFooter: showFooter)
+                  place: showPlace ? preview.place : nil, note: note, notePlacement: notePlacement, showFooter: showFooter)
     }
 
     var body: some View {
@@ -208,6 +238,7 @@ struct CardPreviewSheet: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .animation(.snappy, value: showFooter)
                         .animation(.snappy, value: showPlace)
+                        .animation(.snappy, value: notePlacement)
                 }
                 .onTapGesture { writing = false }
 
@@ -228,6 +259,12 @@ struct CardPreviewSheet: View {
                             Toggle(isOn: $showPlace) { Label("Location", systemImage: "mappin") }
                         }
                         Toggle(isOn: $showFooter) { Label("yearsago.org", systemImage: "link") }
+                        Picker(selection: $notePlacement) {
+                            ForEach(MessagePlacement.allCases) { Text($0.title).tag($0) }
+                        } label: {
+                            Label("Message", systemImage: "text.bubble")
+                        }
+                        .pickerStyle(.menu)
                     } label: {
                         Image(systemName: "ellipsis")
                             .font(.system(size: 17, weight: .bold))
@@ -283,6 +320,7 @@ struct CardPreviewSheet: View {
             .onChange(of: note) { saved = false }
             .onChange(of: showFooter) { saved = false }
             .onChange(of: showPlace) { saved = false }
+            .onChange(of: notePlacement) { saved = false }
         }
     }
 }
