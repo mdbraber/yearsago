@@ -10,6 +10,8 @@ import SwiftUI
 struct MediaPage: View {
     let item: MemoryItem
     let isActive: Bool
+    /// Pages further away show nothing and load nothing.
+    var isNear = true
     /// What tapping a photo does (videos keep tap to pause).
     var onTap: (() -> Void)?
     let onFinished: () -> Void
@@ -18,20 +20,22 @@ struct MediaPage: View {
     @State private var backdrop: UIImage?
 
     var body: some View {
+        if isNear { content } else { Color.black }
+    }
+
+    private var content: some View {
         ZStack {
             // A blurred copy of the photo fills the page behind it.
             Color.black
                 .overlay {
                     if let backdrop {
                         Image(uiImage: backdrop).resizable().scaledToFill()
-                            .transition(.opacity)
                     }
                 }
                 .overlay(Color.black.opacity(0.3))
                 .clipped()
                 .task(id: item.id) {
-                    let loaded = await ImageLoader.backdrop(for: item.asset)
-                    withAnimation(.easeOut(duration: 0.2)) { backdrop = loaded }
+                    backdrop = await ImageLoader.backdrop(for: item.asset)
                 }
             Group {
                 switch item.kind {

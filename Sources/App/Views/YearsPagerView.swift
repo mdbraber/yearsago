@@ -76,19 +76,21 @@ struct YearsPagerView: View {
             // slower iPhones, and opens straight on the page to start with.
             TabView(selection: $selection) {
                 ForEach(Array(pages.enumerated()), id: \.element.id) { offset, page in
+                    // Only pages near the one on screen load photos; each page
+                    // keeps its kind of view, so nothing changes while sliding.
+                    let near = abs(offset - current) <= 2
                     Group {
-                        // Only pages next to the one on screen load photos.
-                        if abs(offset - current) > 1 {
-                            Color.black
-                        } else {
-                            switch page {
-                            case .photo(let item, _, _):
-                                MediaPage(item: item, isActive: selection == page.id) {
-                                    advance(from: page, in: pages)
-                                }
-                            case .year(let group):
+                        switch page {
+                        case .photo(let item, _, _):
+                            MediaPage(item: item, isActive: selection == page.id, isNear: near) {
+                                advance(from: page, in: pages)
+                            }
+                        case .year(let group):
+                            if near {
                                 YearPage(group: group, isVisible: selection == page.id,
                                          showingFeed: feedBinding(for: group), currentID: $feedItemID)
+                            } else {
+                                Palette.paper
                             }
                         }
                     }
@@ -102,8 +104,6 @@ struct YearsPagerView: View {
             // Last year's photo buttons stay put while the photos slide.
             if case .photo(let item, let group, let index)? = pages.first(where: { $0.id == selection }) {
                 MediaControls(item: item, position: index + 1, total: group.items.count)
-                    .id(item.id)
-                    .transition(.opacity.animation(.easeOut(duration: 0.15)))
                     .ignoresSafeArea()
             }
 
@@ -310,15 +310,12 @@ struct YearPhotoPager: View {
         // while the photos slide stops them instead of reaching the photo.
         TabView(selection: $selection) {
             ForEach(Array(items.enumerated()), id: \.element.item.id) { offset, entry in
-                Group {
-                    if abs(offset - current) > 1 {
-                        Color.black
-                    } else {
-                        MediaPage(item: entry.item, isActive: selection == entry.item.id, onTap: close) {
-                            if items.indices.contains(offset + 1) {
-                                withAnimation(.smooth) { selection = items[offset + 1].item.id }
-                            }
-                        }
+                // The same view for every page (only loading when near), so
+                // pages don't change kind while they slide.
+                MediaPage(item: entry.item, isActive: selection == entry.item.id,
+                          isNear: abs(offset - current) <= 2, onTap: close) {
+                    if items.indices.contains(offset + 1) {
+                        withAnimation(.smooth) { selection = items[offset + 1].item.id }
                     }
                 }
                 .ignoresSafeArea()
@@ -330,8 +327,6 @@ struct YearPhotoPager: View {
             if items.indices.contains(current) {
                 let entry = items[current]
                 MediaControls(item: entry.item, position: entry.index + 1, total: entry.group.items.count)
-                    .id(entry.item.id)
-                    .transition(.opacity.animation(.easeOut(duration: 0.15)))
                     .ignoresSafeArea()
             }
         }

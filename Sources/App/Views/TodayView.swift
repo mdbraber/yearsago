@@ -32,15 +32,20 @@ struct TodayView: View {
 
     private var header: some View {
         HStack(alignment: .top) {
-            // The date as one plain line: "Sunday 27 December" (with the
-            // year when it isn't today).
-            Text(model.isToday
-                 ? model.date.formatted(.dateTime.weekday(.wide).day().month(.wide))
-                 : model.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
-                .font(.system(size: 30, weight: .black, design: .rounded))
-                .lineLimit(2)
-                .minimumScaleFactor(0.7)
-                .contentTransition(.numericText())
+            // The date big, the day of the week (and the year when it
+            // isn't today) smaller underneath.
+            VStack(alignment: .leading, spacing: 0) {
+                Text(model.date.formatted(.dateTime.day().month(.wide)))
+                    .font(.system(size: 36, weight: .black, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.numericText())
+                Text(model.isToday
+                     ? model.date.formatted(.dateTime.weekday(.wide))
+                     : model.date.formatted(.dateTime.weekday(.wide)) + " " + model.date.formatted(.dateTime.year()))
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+            }
             .accessibilityElement(children: .combine)
             Spacer()
             HStack(spacing: 10) {
