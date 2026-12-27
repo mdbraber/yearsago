@@ -43,8 +43,8 @@ struct SlideshowView: View {
                 VStack {
                     if showControls { topBar.transition(.move(edge: .top).combined(with: .opacity)) }
                     Spacer()
-                    YearSticker(yearsAgo: slide.group.yearsAgo,
-                                subtitle: slide.item.date.formatted(.dateTime.weekday(.wide).year()))
+                    YearSticker(yearsAgo: slide.group.yearsAgo, year: slide.group.year,
+                                subtitle: slide.item.date.formatted(.dateTime.weekday(.wide)))
                         .padding(.bottom, slide.item.kind == .video ? 110 : 50)
                 }
             }

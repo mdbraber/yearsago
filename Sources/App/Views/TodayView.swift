@@ -36,19 +36,18 @@ struct TodayView: View {
 
     private var header: some View {
         HStack(alignment: .top) {
-            // The day of the week, the date big, and the year.
+            // Just the date; the year only when it's not this year.
             VStack(alignment: .leading, spacing: 0) {
-                Text(model.date.formatted(.dateTime.weekday(.wide)))
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.muted)
                 Text(model.date.formatted(.dateTime.day().month(.wide)))
                     .font(.system(size: 36, weight: .black, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .contentTransition(.numericText())
-                Text(model.date.formatted(.dateTime.year()))
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Palette.muted)
+                if Calendar.current.component(.year, from: model.date) != Calendar.current.component(.year, from: .now) {
+                    Text(model.date.formatted(.dateTime.year()))
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Palette.muted)
+                }
             }
             .accessibilityElement(children: .combine)
             Spacer()

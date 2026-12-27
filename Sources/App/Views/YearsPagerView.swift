@@ -165,7 +165,7 @@ struct YearsPagerView: View {
             let index = item.flatMap { item in group.items.firstIndex { $0.id == item.id } }
             YearHeader(group: group,
                        subtitle: item.map { Self.timeText($0.date) }
-                           ?? (group.items.first?.date ?? .now).formatted(.dateTime.weekday(.wide)) + " · " + String(group.year),
+                           ?? (group.items.first?.date ?? .now).formatted(.dateTime.weekday(.wide)),
                        yearIndex: yearIndex, yearCount: years.count, onPhoto: inFeed,
                        progress: index.map { Double($0 + 1) / Double(max(group.items.count, 1)) },
                        back: {
@@ -208,7 +208,7 @@ struct YearHeader<MenuContent: View>: View {
                 RoundButton(systemImage: "chevron.left", onPhoto: onPhoto, action: back)
                     .accessibilityLabel("Back")
                 Spacer()
-                YearSticker(yearsAgo: group.yearsAgo, subtitle: subtitle, systemImage: systemImage, progress: progress)
+                YearSticker(yearsAgo: group.yearsAgo, year: group.year, subtitle: subtitle, systemImage: systemImage, progress: progress)
                 Spacer()
                 Menu(content: menu) { RoundIcon(systemImage: "ellipsis", onPhoto: onPhoto) }
                     .accessibilityLabel("More")

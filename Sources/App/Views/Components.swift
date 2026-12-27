@@ -79,13 +79,15 @@ struct RoundIcon: View {
 /// through the year's photos you are.
 struct YearSticker: View {
     let yearsAgo: Int
+    /// Shown in brackets after "2 years ago": "2 years ago (2024)".
+    var year: Int?
     let subtitle: String
     var systemImage: String?
     var progress: Double?
 
     var body: some View {
         VStack(spacing: 1) {
-            Text(yearsAgoText(yearsAgo))
+            Text(year.map { "\(yearsAgoText(yearsAgo)) (\(String($0)))" } ?? yearsAgoText(yearsAgo))
                 .font(.system(size: 19, weight: .black, design: .rounded))
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)

@@ -104,6 +104,22 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(onScreen("Watch everything"), "swiping back from the first photo returns to the start screen")
     }
 
+    func testShareCardWithMessage() {
+        open("yearsago://year/1")
+        XCTAssertTrue(onScreen("1 of 8", timeout: 15))
+        app.buttons["Share"].firstMatch.tap()
+        app.buttons["Share as a card"].firstMatch.tap()
+        let message = app.textFields["Message"].firstMatch.exists ? app.textFields["Message"].firstMatch : app.textViews["Message"].firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 10), "message field on the card preview")
+        message.tap()
+        message.typeText("Fun day out!")
+        XCTAssertTrue(app.buttons["Card options"].exists, "options next to the message field")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "share-card"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func testTappingPhotosOnStartScreenOpensThem() {
         open("yearsago://today")
         let photos = app.buttons["Show the photos"]

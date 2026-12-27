@@ -110,33 +110,17 @@ struct StoryCard: View {
                 .blur(radius: 60).overlay(Color.black.opacity(0.2))
                 .frame(width: 1080, height: 1920).clipped()
             VStack(spacing: trimmedNote.isEmpty ? 70 : 54) {
-                VStack(spacing: 8) {
-                    Text(String(localized: "\(yearsAgoText(yearsAgo)) today"))
-                        .font(.system(size: 76, weight: .black, design: .rounded))
-                    Text(date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
-                        .opacity(0.9)
-                }
+                // "1 year ago (2025)"
+                Text(verbatim: "\(yearsAgoText(yearsAgo)) (\(Calendar.current.component(.year, from: date)))")
+                    .font(.system(size: 72, weight: .black, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
                 .foregroundStyle(Palette.onYear)
                 .padding(.horizontal, 60).padding(.vertical, 30)
                 .background(Palette.fill(yearsAgo: yearsAgo), in: RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 50, style: .continuous))
                 .background(RoundedRectangle(cornerRadius: 50, style: .continuous).fill(.black.opacity(0.2)).offset(y: 14))
 
-                Image(uiImage: image).resizable().scaledToFill()
-                    .frame(width: 820, height: trimmedNote.isEmpty ? 980 : 860).clipped()
-                    .padding(28).padding(.bottom, place == nil ? 28 : 90)
-                    .background(Color.white)
-                    .overlay(alignment: .bottomLeading) {
-                        if let place {
-                            Label(place, systemImage: "mappin")
-                                .font(.system(size: 36, weight: .heavy, design: .rounded))
-                                .foregroundStyle(Color(hex: 0x1E1A2B).opacity(0.75))
-                                .lineLimit(1)
-                                .padding(.leading, 36).padding(.bottom, 26)
-                        }
-                    }
-                    .shadow(color: .black.opacity(0.3), radius: 40, y: 20)
-
+                // The personal message, centred at the top under the heading.
                 if !trimmedNote.isEmpty {
                     Text(trimmedNote)
                         .font(.system(size: 46, weight: .heavy, design: .rounded))
@@ -147,6 +131,23 @@ struct StoryCard: View {
                         .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
                         .frame(maxWidth: 900)
                 }
+
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(width: 820, height: trimmedNote.isEmpty ? 980 : 860).clipped()
+                    .padding(28).padding(.bottom, place == nil ? 28 : 90)
+                    .background(Color.white)
+                    .overlay(alignment: .bottom) {
+                        // The place, centred under the photo on the print.
+                        if let place {
+                            Label(place, systemImage: "mappin")
+                                .font(.system(size: 36, weight: .heavy, design: .rounded))
+                                .foregroundStyle(Color(hex: 0x1E1A2B).opacity(0.75))
+                                .lineLimit(1)
+                                .frame(maxWidth: 800)
+                                .padding(.bottom, 26)
+                        }
+                    }
+                    .shadow(color: .black.opacity(0.3), radius: 40, y: 20)
 
                 if showFooter {
                     Text(verbatim: "yearsago.org")
@@ -210,8 +211,8 @@ struct CardPreviewSheet: View {
                 }
                 .onTapGesture { writing = false }
 
-                VStack(spacing: 10) {
-                    TextField("Add a personal note", text: $note, axis: .vertical)
+                HStack(spacing: 10) {
+                    TextField("Message", text: $note, axis: .vertical)
                         .lineLimit(1...3)
                         .focused($writing)
                         .submitLabel(.done)
@@ -221,13 +222,20 @@ struct CardPreviewSheet: View {
                         .onChange(of: note) { _, new in
                             if new.contains("\n") { note = new.replacingOccurrences(of: "\n", with: ""); writing = false }
                         }
-                    HStack(spacing: 10) {
+                    // What else goes on the card.
+                    Menu {
                         if preview.place != nil {
-                            OptionChip(title: "Place", systemImage: "mappin", isOn: $showPlace)
+                            Toggle(isOn: $showPlace) { Label("Location", systemImage: "mappin") }
                         }
-                        OptionChip(title: "yearsago.org", systemImage: "link", isOn: $showFooter)
-                        Spacer(minLength: 0)
+                        Toggle(isOn: $showFooter) { Label("yearsago.org", systemImage: "link") }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 17, weight: .bold))
+                            .foregroundStyle(Palette.ink)
+                            .frame(width: 46, height: 46)
+                            .themedBox(AnyShapeStyle(Palette.card), cornerRadius: 14)
                     }
+                    .accessibilityLabel("Card options")
                 }
                 .padding(.horizontal, 20)
 
@@ -279,22 +287,3 @@ struct CardPreviewSheet: View {
     }
 }
 
-/// A small on/off pill for a card option.
-struct OptionChip: View {
-    let title: LocalizedStringKey
-    let systemImage: String
-    @Binding var isOn: Bool
-
-    var body: some View {
-        Button { isOn.toggle() } label: {
-            Label(title, systemImage: isOn ? "checkmark" : systemImage)
-                .font(.system(size: 14, weight: .heavy, design: .rounded))
-                .foregroundStyle(isOn ? Palette.onAccent : Palette.ink)
-                .padding(.horizontal, 12).padding(.vertical, 8)
-                .themedBox(isOn ? Palette.accent : AnyShapeStyle(Palette.card), cornerRadius: 12)
-        }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: isOn)
-    }
-}
