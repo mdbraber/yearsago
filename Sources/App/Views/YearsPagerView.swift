@@ -74,6 +74,7 @@ struct YearsPagerView: View {
             let current = pages.firstIndex { $0.id == selection } ?? 0
             // The system page view: it always lands on a whole page, also on
             // slower iPhones, and opens straight on the page to start with.
+            GeometryReader { geo in
             TabView(selection: $selection) {
                 ForEach(Array(pages.enumerated()), id: \.element.id) { offset, page in
                     // Only pages near the one on screen load photos; each page
@@ -94,11 +95,20 @@ struct YearsPagerView: View {
                             }
                         }
                     }
+                    // The measured full-screen size: left to itself, the page
+                    // view leaves a black strip along the top.
+                    .frame(width: geo.size.width, height: geo.size.height)
                     .ignoresSafeArea()
                     .tag(page.id)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .frame(width: geo.size.width, height: geo.size.height)
+            // Built while the screen slides in, the page view keeps its first
+            // (too small) layout; rebuild it once the full size is known.
+            .id(geo.size)
+            .ignoresSafeArea()
+            }
             .ignoresSafeArea()
 
             // Last year's photo buttons stay put while the photos slide.
@@ -308,6 +318,7 @@ struct YearPhotoPager: View {
         let current = items.firstIndex { $0.item.id == selection } ?? 0
         // The system page view: it always finishes on a whole photo, and a tap
         // while the photos slide stops them instead of reaching the photo.
+        GeometryReader { geo in
         TabView(selection: $selection) {
             ForEach(Array(items.enumerated()), id: \.element.item.id) { offset, entry in
                 // The same view for every page (only loading when near), so
@@ -318,11 +329,15 @@ struct YearPhotoPager: View {
                         withAnimation(.smooth) { selection = items[offset + 1].item.id }
                     }
                 }
+                .frame(width: geo.size.width, height: geo.size.height)
                 .ignoresSafeArea()
                 .tag(entry.item.id)
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .never))
+        .frame(width: geo.size.width, height: geo.size.height)
+        .ignoresSafeArea()
+        }
         .overlay {
             if items.indices.contains(current) {
                 let entry = items[current]

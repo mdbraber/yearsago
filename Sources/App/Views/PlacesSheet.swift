@@ -46,9 +46,11 @@ struct PlacesSheet: View {
         .presentationDetents([.large])
     }
 
-    /// "1 year ago, 5 years ago"
+    /// "2025, 2021, 2019": the years with photos from this place, newest first.
     private func years(for name: String) -> String {
-        let years = (model.placeSummary?.byYear ?? [:]).filter { $0.value.contains(name) }.keys.sorted()
-        return years.map(yearsAgoText).joined(separator: ", ")
+        let yearsAgo = (model.placeSummary?.byYear ?? [:]).filter { $0.value.contains(name) }.keys.sorted()
+        let groups = model.memories?.years ?? []
+        return yearsAgo.compactMap { ago in groups.first { $0.yearsAgo == ago }.map { String($0.year) } }
+            .joined(separator: ", ")
     }
 }

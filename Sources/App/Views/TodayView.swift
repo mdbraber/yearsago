@@ -32,17 +32,17 @@ struct TodayView: View {
 
     private var header: some View {
         HStack(alignment: .top) {
-            // The date big, the day of the week (and the year when it
-            // isn't today) smaller underneath.
+            // The day of the week, the date big, and the year.
             VStack(alignment: .leading, spacing: 0) {
+                Text(model.date.formatted(.dateTime.weekday(.wide)))
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Palette.muted)
                 Text(model.date.formatted(.dateTime.day().month(.wide)))
                     .font(.system(size: 36, weight: .black, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .contentTransition(.numericText())
-                Text(model.isToday
-                     ? model.date.formatted(.dateTime.weekday(.wide))
-                     : model.date.formatted(.dateTime.weekday(.wide)) + " " + model.date.formatted(.dateTime.year()))
+                Text(model.date.formatted(.dateTime.year()))
                     .font(.system(size: 17, weight: .semibold, design: .rounded))
                     .foregroundStyle(Palette.muted)
             }
@@ -244,20 +244,12 @@ struct Polaroid: View {
 struct YearBubbles: View {
     let years: [YearGroup]
     let open: (Int) -> Void
-    /// With more than three years, the ones in between start folded into one
-    /// dotted button.
-    @State private var expanded = false
 
     var body: some View {
+        // Every year as its own button; the row scrolls sideways.
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                if expanded || years.count <= 3 {
-                    ForEach(years) { yearButton($0) }
-                } else if let first = years.first, let last = years.last {
-                    yearButton(first)
-                    inBetweenButton(Array(years.dropFirst().dropLast()))
-                    yearButton(last)
-                }
+                ForEach(years) { yearButton($0) }
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 6)
@@ -285,29 +277,4 @@ struct YearBubbles: View {
         .accessibilityLabel("\(yearsAgoText(group.yearsAgo)), \(group.items.count) memories")
         .transition(.scale(scale: 0.6).combined(with: .opacity))
     }
-
-    /// The folded years: dots and their total number of photos.
-    private func inBetweenButton(_ middle: [YearGroup]) -> some View {
-        let count = middle.reduce(0) { $0 + $1.items.count }
-        return Button {
-            withAnimation(.spring(duration: 0.45, bounce: 0.3)) { expanded = true }
-        } label: {
-            HStack(spacing: 4) {
-                ForEach(middle.prefix(3)) { group in
-                    Circle().fill(Palette.fill(yearsAgo: group.yearsAgo)).frame(width: 8, height: 8)
-                }
-                Text(String(count))
-                    .font(.system(size: 12, weight: .heavy, design: .rounded))
-                    .foregroundStyle(Palette.muted)
-                    .padding(.leading, 3)
-            }
-            .padding(.horizontal, 12)
-            .frame(height: 38)
-            .background(Palette.card, in: Capsule())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("\(middle.count) more years, \(count) memories")
-        .accessibilityHint("Shows all years")
-    }
 }
-

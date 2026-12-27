@@ -102,15 +102,20 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(onScreen("1 of 8"), "opens last year's first photo")
     }
 
-    func testFoldedYearsExpand() {
+    func testEveryYearHasItsOwnButton() {
         open("yearsago://today")
-        // Year buttons are labelled "N years ago, M memories".
+        // Year buttons are labelled "N years ago, M memories", one per year,
+        // in a row that scrolls sideways.
         XCTAssertTrue(onScreen("1 year ago,", timeout: 15), "newest year shown")
-        XCTAssertTrue(onScreen("11 years ago,"), "oldest year shown")
-        XCTAssertFalse(onScreen("3 years ago,", timeout: 1), "years in between start folded")
-        let more = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "more years")).firstMatch
-        XCTAssertTrue(more.exists)
-        more.tap()
-        XCTAssertTrue(onScreen("3 years ago,"), "all years after expanding")
+        XCTAssertTrue(onScreen("3 years ago,"), "years in between shown too")
+        let oldest = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "11 years ago,")).firstMatch
+        XCTAssertTrue(oldest.waitForExistence(timeout: 5), "oldest year has a button")
+        // Scroll the row until the oldest year is on screen.
+        let newest = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "1 year ago,")).firstMatch
+        for _ in 0..<3 where oldest.frame.maxX > app.frame.maxX {
+            newest.exists ? newest.swipeLeft() : oldest.swipeLeft()
+        }
+        oldest.tap()
+        XCTAssertTrue(onScreen("11 years ago"), "opens that year")
     }
 }

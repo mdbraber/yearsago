@@ -8,15 +8,26 @@ import grid from '../assets/grid.jpg';
 import thenNow from '../assets/then-now.jpg';
 import places from '../assets/places.jpg';
 
-const sections = [
-	{ img: lastYear.src, alt: 'A dog in the snow, one year ago', t: 'Last year, one photo at a time',
-	  d: ['Swipe through what you took on this day last year, then keep swiping through every year before it.', 'Videos play on their own, without sound until you turn it on.'] },
-	{ img: grid.src, alt: 'A grid of photos from seven years ago', t: 'Each earlier year as a grid',
-	  d: ['See a whole day at once and tap a photo to see it full screen.', 'Screenshots and receipts are left out, and a burst of near-identical shots shows as one.'] },
-	{ img: thenNow.src, alt: 'Then & Now: an old photo next to a new one', t: 'Then & Now',
-	  d: ['Take the same photo again today.', 'Put the two side by side, one above the other, or make a short video that wipes from then to now.'] },
-	{ img: places.src, alt: 'A map of the places from this day', t: 'Where you were',
-	  d: ['A map of the places from this day across the years.', 'Each photo shows where it was taken.'] },
+const blocks = [
+	{
+		t: 'This day, every year',
+		d: [
+			'Start with last year, one photo at a time, and keep swiping through every year before it.',
+			'Each earlier year is also a grid of the whole day: tap a photo to see it full screen.',
+			'Videos and Live Photos play as you go. Screenshots and receipts are left out, and a burst of near-identical shots shows as one.',
+		],
+		front: { img: lastYear, alt: 'A dog in the snow, one year ago' },
+		back: { img: grid, alt: 'A grid of photos from seven years ago' },
+	},
+	{
+		t: 'Then & Now, and where you were',
+		d: [
+			'Take the same photo again today and put the two side by side, one above the other, or in a short video that wipes from then to now.',
+			'A map shows the places from this day across the years, and each photo shows where it was taken.',
+		],
+		front: { img: thenNow, alt: 'Then & Now: an old photo next to a new one' },
+		back: { img: places, alt: 'A map of the places from this day' },
+	},
 ];
 const more = [
 	'Share a photo, or a card saying how many years ago it was, with your own note and the place.',
@@ -33,18 +44,20 @@ const more = [
 			<p class="lead">YearsAgo shows the photos from your own Apple Photos library that you took on this day in earlier years, one year at a time. Free and <a href="https://github.com/mdbraber/yearsago">open source</a>, with no account and no ads, and your photos never leave your iPhone.</p>
 			<p class="availability">Coming soon to the App Store. Beta testing now on TestFlight, for iPhone with iOS 26.</p>
 		</div>
-		<div class="phones">
-			<img class="phone back" src={grid.src} alt="" width="603" height="1311" />
-			<img class="phone front" src={today.src} alt="The YearsAgo start screen" width="603" height="1311" />
+		<div class="hero-phone">
+			<div class="iphone"><img src={today.src} alt="The YearsAgo start screen" width="603" height="1311" /></div>
 		</div>
 	</section>
 
-	{sections.map((sec, i) => (
-		<section class={i % 2 ? 'row flip' : 'row'}>
-			<img src={sec.img} alt={sec.alt} width="603" height="1311" loading={i ? 'lazy' : 'eager'} />
-			<div>
-				<h2>{sec.t}</h2>
-				{sec.d.map((p) => <p>{p}</p>)}
+	{blocks.map((block, i) => (
+		<section class={i % 2 ? 'block flip' : 'block'}>
+			<div class="pair">
+				<div class="iphone back"><img src={block.back.img.src} alt={block.back.alt} width="603" height="1311" loading="lazy" /></div>
+				<div class="iphone front"><img src={block.front.img.src} alt={block.front.alt} width="603" height="1311" loading={i ? 'lazy' : 'eager'} /></div>
+			</div>
+			<div class="text">
+				<h2>{block.t}</h2>
+				{block.d.map((p) => <p>{p}</p>)}
 			</div>
 		</section>
 	))}
@@ -68,35 +81,43 @@ const more = [
 </Base>
 
 <style>
-	.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; padding: 40px 0 40px; }
+	.hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; padding: 30px 0 20px; }
 	.hero > * { min-width: 0; }
 	.hero h1 { font-size: clamp(36px, 6vw, 64px); margin: 0 0 18px; overflow-wrap: break-word; }
 	.hero h1 span { color: var(--y1); }
 	.lead { font-size: 20px; color: var(--muted); max-width: 34em; }
 	.availability { font-size: 16px; color: var(--muted); margin-top: 24px; }
-	.phones { position: relative; height: 560px; }
-	.phone { position: absolute; width: 250px; border-radius: 36px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.35); border: 6px solid #1b1b2f; }
-	.phone.front { left: 8%; top: 20px; z-index: 1; }
-	.phone.back { right: 4%; top: 0; transform: scale(0.92); }
-	h2 { font-size: 32px; margin: 0 0 12px; }
-	.row { display: grid; grid-template-columns: 280px 1fr; gap: 56px; align-items: center; padding: 40px 0; }
-	.row.flip { grid-template-columns: 1fr 280px; }
-	.row.flip img { order: 2; }
-	.row img { width: 280px; border-radius: 34px; box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.4); }
-	.row p { font-size: 19px; color: var(--muted); max-width: 30em; margin: 0 0 10px; }
-	.more { padding: 40px 0 10px; border-top: 1px solid var(--card); margin-top: 30px; }
+	.hero-phone { display: flex; justify-content: center; }
+	.hero-phone .iphone { width: 270px; }
+
+	/* A simple iPhone: dark bezel, rounded screen, Dynamic Island. */
+	.iphone { position: relative; padding: 9px; background: #16161a; border-radius: 52px;
+		box-shadow: 0 0 0 1.5px #3a3a40, 0 30px 60px -24px rgb(0 0 0 / 0.45); }
+	.iphone img { width: 100%; border-radius: 43px; }
+	.iphone::after { content: ''; position: absolute; top: calc(9px + 2.4%); left: 50%; transform: translateX(-50%);
+		width: 30%; height: 3.4%; background: #000; border-radius: 99px; }
+
+	h2 { font-size: 32px; margin: 0 0 14px; }
+	.block { display: grid; grid-template-columns: 460px 1fr; gap: 56px; align-items: center; padding: 50px 0; }
+	.block.flip { grid-template-columns: 1fr 460px; }
+	.block.flip .pair { order: 2; }
+	.pair { position: relative; height: 560px; }
+	.pair .iphone { position: absolute; width: 240px; }
+	.pair .back { left: 0; top: 0; }
+	.pair .front { right: 0; top: 60px; z-index: 1; }
+	.text p { font-size: 19px; color: var(--muted); max-width: 30em; margin: 0 0 12px; }
+	.more { padding: 40px 0 10px; border-top: 1px solid var(--card); margin-top: 20px; }
 	.more ul { padding-left: 1.2em; margin: 0; }
 	.more li { font-size: 18px; color: var(--muted); margin: 8px 0; }
 	.private { padding: 40px 0; border-top: 1px solid var(--card); margin-top: 40px; }
 	.private p, .open p { font-size: 19px; margin: 0 0 10px; }
 	.open { padding: 40px 0; border-top: 1px solid var(--card); }
-	@media (max-width: 760px) {
-		.hero { grid-template-columns: 1fr; padding-top: 16px; }
-		.phones { height: 440px; max-width: 380px; margin: 0 auto; width: 100%; }
-		.phone { width: 190px; border-radius: 28px; }
+	@media (max-width: 860px) {
+		.hero, .block, .block.flip { grid-template-columns: 1fr; }
+		.block.flip .pair { order: 0; }
+		.pair { height: 470px; max-width: 400px; width: 100%; margin: 0 auto; }
+		.pair .iphone { width: 200px; }
+		.hero-phone .iphone { width: 230px; }
 		.lead { font-size: 18px; }
-		.row, .row.flip { grid-template-columns: 1fr; gap: 20px; }
-		.row.flip img { order: 0; }
-		.row img { width: 220px; margin: 0 auto; }
 	}
 </style>
