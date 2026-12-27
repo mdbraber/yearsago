@@ -26,13 +26,13 @@ struct SettingsView: View {
                             if on, await !BackgroundRefresh.requestNotificationPermission() {
                                 settings.notificationsOn = false
                             }
-                            BackgroundRefresh.updateWidgetAndNotifications(model: model)
+                            BackgroundRefresh.updateWidgetAndNotifications(model: model, force: true)
                         }
                     }
                 if settings.notificationsOn {
                     DatePicker("Time", selection: notificationTime, displayedComponents: .hourAndMinute)
                         .onChange(of: settings.notificationMinute) {
-                            BackgroundRefresh.updateWidgetAndNotifications(model: model)
+                            BackgroundRefresh.updateWidgetAndNotifications(model: model, force: true)
                         }
                 }
             } header: {

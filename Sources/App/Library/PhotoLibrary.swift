@@ -38,51 +38,13 @@ final class PhotoLibrary {
     /// Photos and videos taken on `date`'s month and day in every earlier
     /// year, or within `spreadDays` days either side, grouped by year.
     func assetsByYear(onSameDayAs date: Date, spreadDays: Int = 0, settings: Settings) -> [Int: [PHAsset]] {
-        let calendar = Calendar.current
-        let thisYear = calendar.component(.year, from: date)
-        guard let firstYear = earliestYear(settings: settings), firstYear < thisYear else { return [:] }
-
-        var ranges: [NSPredicate] = []
-        for year in firstYear..<thisYear {
-            guard let day = sameDay(as: date, inYear: year),
-                  let start = calendar.date(byAdding: .day, value: -spreadDays, to: day),
-                  let end = calendar.date(byAdding: .day, value: spreadDays + 1, to: day)
-            else { continue }
-            ranges.append(NSPredicate(format: "creationDate >= %@ AND creationDate < %@", start as NSDate, end as NSDate))
-        }
-        guard !ranges.isEmpty else { return [:] }
-
-        let options = fetchOptions(settings: settings)
-        options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
-            mediaPredicate,
-            NSCompoundPredicate(orPredicateWithSubpredicates: ranges),
-        ])
-
-        let hiddenInAlbums = assetIDs(inAlbums: settings.hiddenAlbums)
-        var result: [Int: [PHAsset]] = [:]
-        PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in
-            guard let created = asset.creationDate else { return }
-            if settings.skipScreenshots,
-               asset.mediaSubtypes.contains(.photoScreenshot) || asset.mediaSubtypes.contains(.videoScreenRecording) {
-                return
-            }
-            if settings.hiddenAssets.contains(asset.localIdentifier) { return }
-            if hiddenInAlbums.contains(asset.localIdentifier) { return }
-            if settings.hiddenDays.contains(created.dayKey) { return }
-            result[calendar.component(.year, from: created), default: []].append(asset)
-        }
-        return result
+        let query = PhotoQuery(settings: settings)
+        return query.assetsByYear(onSameDayAs: date, spreadDays: spreadDays,
+                                  firstYear: query.earliestYear(), hiddenInAlbums: query.hiddenAlbumAssets())
     }
 
     /// Number of memories on each of the given days, for notifications and
     /// the widget. Uses the quick filters only (no image analysis).
-    func counts(for days: [Date], settings: Settings) -> [Date: [Int: [PHAsset]]] {
-        var result: [Date: [Int: [PHAsset]]] = [:]
-        for day in days {
-            result[day] = assetsByYear(onSameDayAs: day, settings: settings)
-        }
-        return result
-    }
 
     func fetchOptions(settings: Settings) -> PHFetchOptions {
         let options = PHFetchOptions()
@@ -159,5 +121,115 @@ private final class ChangeObserver: NSObject, PHPhotoLibraryChangeObserver, @unc
 
     nonisolated func photoLibraryDidChange(_ changeInstance: PHChange) {
         Task { @MainActor in onChange() }
+    }
+}
+
+/// The library query with the filter settings copied, so it can run away
+/// from the main thread (PhotoKit fetches are safe on any thread).
+nonisolated struct PhotoQuery: Sendable {
+    let includeShared: Bool
+    let skipScreenshots: Bool
+    let hiddenAssets: Set<String>
+    let hiddenDays: Set<String>
+    let hiddenAlbums: Set<String>
+
+    @MainActor init(settings: Settings) {
+        includeShared = settings.includeSharedAlbums
+        skipScreenshots = settings.skipScreenshots
+        hiddenAssets = settings.hiddenAssets
+        hiddenDays = settings.hiddenDays
+        hiddenAlbums = settings.hiddenAlbums
+    }
+
+    private func options() -> PHFetchOptions {
+        let options = PHFetchOptions()
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+        options.includeAssetSourceTypes = includeShared
+            ? [.typeUserLibrary, .typeCloudShared, .typeiTunesSynced]
+            : [.typeUserLibrary, .typeiTunesSynced]
+        return options
+    }
+
+    private var mediaPredicate: NSPredicate {
+        NSPredicate(format: "mediaType == %d OR mediaType == %d",
+                    PHAssetMediaType.image.rawValue, PHAssetMediaType.video.rawValue)
+    }
+
+    func earliestYear() -> Int? {
+        let options = options()
+        options.predicate = mediaPredicate
+        options.fetchLimit = 1
+        guard let first = PHAsset.fetchAssets(with: options).firstObject?.creationDate else { return nil }
+        return Calendar.current.component(.year, from: first)
+    }
+
+    func hiddenAlbumAssets() -> Set<String> {
+        guard !hiddenAlbums.isEmpty else { return [] }
+        var ids = Set<String>()
+        PHAssetCollection.fetchAssetCollections(withLocalIdentifiers: Array(hiddenAlbums), options: nil)
+            .enumerateObjects { collection, _, _ in
+                PHAsset.fetchAssets(in: collection, options: nil).enumerateObjects { asset, _, _ in
+                    ids.insert(asset.localIdentifier)
+                }
+            }
+        return ids
+    }
+
+    func assetsByYear(onSameDayAs date: Date, spreadDays: Int = 0,
+                      firstYear: Int?, hiddenInAlbums: Set<String>) -> [Int: [PHAsset]] {
+        let calendar = Calendar.current
+        let thisYear = calendar.component(.year, from: date)
+        guard let firstYear, firstYear < thisYear else { return [:] }
+
+        var ranges: [NSPredicate] = []
+        for year in firstYear..<thisYear {
+            guard let day = Self.sameDay(as: date, inYear: year),
+                  let start = calendar.date(byAdding: .day, value: -spreadDays, to: day),
+                  let end = calendar.date(byAdding: .day, value: spreadDays + 1, to: day)
+            else { continue }
+            ranges.append(NSPredicate(format: "creationDate >= %@ AND creationDate < %@", start as NSDate, end as NSDate))
+        }
+        guard !ranges.isEmpty else { return [:] }
+
+        let options = options()
+        options.predicate = NSCompoundPredicate(andPredicateWithSubpredicates: [
+            mediaPredicate,
+            NSCompoundPredicate(orPredicateWithSubpredicates: ranges),
+        ])
+
+        var result: [Int: [PHAsset]] = [:]
+        PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in
+            guard let created = asset.creationDate else { return }
+            if skipScreenshots,
+               asset.mediaSubtypes.contains(.photoScreenshot) || asset.mediaSubtypes.contains(.videoScreenRecording) {
+                return
+            }
+            if hiddenAssets.contains(asset.localIdentifier) { return }
+            if hiddenInAlbums.contains(asset.localIdentifier) { return }
+            if hiddenDays.contains(created.dayKey) { return }
+            result[calendar.component(.year, from: created), default: []].append(asset)
+        }
+        return result
+    }
+
+    /// The photos for several days, in the background; the earliest year and
+    /// hidden albums are looked up once for all of them.
+    @concurrent func counts(for days: [Date]) async -> Unchecked<[Date: [Int: [PHAsset]]]> {
+        let firstYear = earliestYear()
+        let hidden = hiddenAlbumAssets()
+        var result: [Date: [Int: [PHAsset]]] = [:]
+        for day in days {
+            result[day] = assetsByYear(onSameDayAs: day, firstYear: firstYear, hiddenInAlbums: hidden)
+        }
+        return Unchecked(result)
+    }
+
+    private static func sameDay(as date: Date, inYear year: Int) -> Date? {
+        let calendar = Calendar.current
+        var c = calendar.dateComponents([.month, .day], from: date)
+        c.year = year
+        guard let day = calendar.date(from: c),
+              calendar.component(.day, from: day) == c.day else { return nil }
+        return day
     }
 }

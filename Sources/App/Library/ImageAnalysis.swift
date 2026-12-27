@@ -30,6 +30,10 @@ enum ImageAnalysis {
         var items = items
         if settings.skipDocuments {
             let unknown = items.filter { $0.kind != .video && documentCache[$0.id] == nil }
+            #if DEBUG
+            let clock = ContinuousClock(); let t0 = clock.now
+            defer { print("YA   documents: \(unknown.count) new of \(items.count) in \(clock.now - t0)") }
+            #endif
             let found = await forEach(unknown) { item -> Bool? in
                 guard let image = await thumbnail(item.asset) else { return nil }
                 return await isDocument(Unchecked(image))
@@ -38,9 +42,15 @@ enum ImageAnalysis {
             if !found.isEmpty { documentCache.save() }
             items = items.filter { $0.kind == .video || documentCache[$0.id] != true }
         }
+        #if DEBUG
+        let clock = ContinuousClock(); let t0 = clock.now
+        #endif
         if settings.collapseSimilar {
             items = await collapse(items)
         }
+        #if DEBUG
+        print("YA   similar photos: \(clock.now - t0)")
+        #endif
         return items
     }
 

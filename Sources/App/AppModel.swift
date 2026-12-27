@@ -71,12 +71,19 @@ final class AppModel {
             placeSummary = nil
             favouriteOverrides = [:]
         }
+        #if DEBUG
+        let clock = ContinuousClock(); let t0 = clock.now
+        func mark(_ what: String) { print("YA load \(what): \(clock.now - t0)") }
+        #else
+        func mark(_ what: String) {}
+        #endif
         var byYear = library.assetsByYear(onSameDayAs: day, settings: settings)
         var fallback = false
         if byYear.isEmpty {
             byYear = library.assetsByYear(onSameDayAs: day, spreadDays: 3, settings: settings)
             fallback = !byYear.isEmpty
         }
+        mark("fetched \(byYear.values.reduce(0) { $0 + $1.count }) photos in \(byYear.count) years")
         let thisYear = Calendar.current.component(.year, from: day)
         let signature = DayCache.signature(settings: settings, ids: byYear.values.flatMap { $0.map(\.localIdentifier) })
         var groups: [YearGroup] = []
@@ -95,6 +102,7 @@ final class AppModel {
             for year in byYear.keys.sorted(by: >) {
                 let items = await ImageAnalysis.refine(byYear[year, default: []].map(MemoryItem.init), settings: settings)
                 if Task.isCancelled { return }
+                mark("analysed \(year): \(byYear[year, default: []].count) → \(items.count)")
                 if !items.isEmpty { groups.append(YearGroup(year: year, yearsAgo: thisYear - year, items: items)) }
             }
             var kept: [String: Int] = [:]
@@ -111,6 +119,7 @@ final class AppModel {
                 group.addTask { [asset] in await Self.preloadPolaroid(asset) }
             }
         }
+        mark("start-screen photos loaded")
         if Task.isCancelled { return }
         memories = loaded
         favouriteOverrides = [:]

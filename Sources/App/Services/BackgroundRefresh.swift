@@ -37,7 +37,13 @@ enum BackgroundRefresh {
         try? BGTaskScheduler.shared.submit(request)
     }
 
-    static func updateWidgetAndNotifications(model: AppModel) {
+    /// After loading today: at most once a day (settings changes and the
+    /// background task refresh too).
+    static func updateWidgetAndNotifications(model: AppModel, force: Bool = false) {
+        let today = Date.now.dayKey
+        let key = "lastWidgetRefresh"
+        guard force || UserDefaults.standard.string(forKey: key) != today else { return }
+        UserDefaults.standard.set(today, forKey: key)
         Task { await refresh(library: model.library, settings: model.settings) }
     }
 
@@ -48,7 +54,15 @@ enum BackgroundRefresh {
         let days = (0..<max(widgetDays, notificationDays)).compactMap {
             calendar.date(byAdding: .day, value: $0, to: today)
         }
-        let counts = library.counts(for: days, settings: settings)
+        #if DEBUG
+        let clock = ContinuousClock(); let t0 = clock.now
+        #endif
+        // In the background: looking up a month of days takes seconds and
+        // used to freeze the screen right after the photos appeared.
+        let counts = await PhotoQuery(settings: settings).counts(for: days).value
+        #if DEBUG
+        print("YA widget/reminder counts for \(days.count) days: \(clock.now - t0) (in the background)")
+        #endif
         await writeWidget(days: Array(days.prefix(widgetDays)), counts: counts)
         await scheduleNotifications(days: Array(days.prefix(notificationDays)), counts: counts, settings: settings)
     }

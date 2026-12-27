@@ -73,7 +73,7 @@ struct DayMemories: Hashable {
 
 extension Date {
     /// "2019-12-27", used to remember hidden days and name widget files.
-    var dayKey: String {
+    nonisolated var dayKey: String {
         let c = Calendar.current.dateComponents([.year, .month, .day], from: self)
         return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
     }
