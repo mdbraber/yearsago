@@ -1,0 +1,308 @@
+import Photos
+import PhotosUI
+import SwiftUI
+
+struct TodayView: View {
+    @Environment(AppModel.self) private var model
+
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+            if model.library.status == .limited { limitedBanner.padding(.top, 12) }
+            if let memories = model.memories {
+                if memories.years.isEmpty {
+                    emptyState
+                } else {
+                    if memories.isWeekFallback { fallbackBanner.padding(.top, 12) }
+                    content(memories)
+                }
+            } else {
+                Spacer()
+                ProgressView().controlSize(.large)
+                Spacer()
+            }
+        }
+        .background(Palette.paper.ignoresSafeArea())
+        .foregroundStyle(Palette.ink)
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private var header: some View {
+        HStack(alignment: .top) {
+            // The date as one plain line: "Sunday 27 December" (with the
+            // year when it isn't today).
+            Text(model.isToday
+                 ? model.date.formatted(.dateTime.weekday(.wide).day().month(.wide))
+                 : model.date.formatted(.dateTime.weekday(.wide).day().month(.wide).year()))
+                .font(.system(size: 30, weight: .black, design: .rounded))
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.numericText())
+            .accessibilityElement(children: .combine)
+            Spacer()
+            HStack(spacing: 10) {
+                if !model.isToday {
+                    RoundButton(systemImage: "arrow.uturn.backward") { model.show(date: .now) }
+                        .accessibilityLabel("Back to today")
+                }
+                RoundButton(systemImage: "calendar") { model.sheet = .calendar }
+                    .accessibilityLabel("Pick a date")
+                RoundButton(systemImage: "gearshape.fill") { model.path.append(.settings) }
+                    .accessibilityLabel("Settings")
+            }
+            .padding(.top, 6)
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ memories: DayMemories) -> some View {
+        let start = memories.years.first?.yearsAgo ?? 1
+        Spacer(minLength: 8).frame(maxHeight: 36)
+        Button {
+            model.path.append(.years(startYearsAgo: start))
+        } label: {
+            PolaroidStack(items: highlights(memories), shuffle: 0)
+                .frame(height: 230)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Show the photos")
+        VStack(spacing: 2) {
+            Text(memories.count == 1 ? String(localized: "1 memory") : String(localized: "\(memories.count) memories"))
+                .font(.system(size: 26, weight: .black, design: .rounded))
+            Text(memories.years.count == 1
+                 ? String(localized: "from 1 year")
+                 : String(localized: "from \(memories.years.count) different years"))
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundStyle(Palette.muted)
+        }
+        .padding(.top, 44)
+        // The one thing to press: right under the photos, mid-screen.
+        BigButton(title: "Watch everything", systemImage: "play.fill") {
+            model.path.append(.years(startYearsAgo: start))
+        }
+        .padding(.horizontal, 32)
+        .padding(.top, 18)
+        Spacer(minLength: 16)
+        // Secondary: jump straight to one year.
+        VStack(spacing: 8) {
+            Text("Or go to a year")
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundStyle(Palette.muted)
+            YearBubbles(years: memories.years) { yearsAgo in
+                model.path.append(.years(startYearsAgo: yearsAgo))
+            }
+            if let summary = model.placeSummary, !summary.places.isEmpty {
+                Button { model.sheet = .places } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "mappin.and.ellipse")
+                        Text(PlaceSummary.list(summary.places.map(\.name), max: 3))
+                            .lineLimit(1)
+                        Image(systemName: "chevron.right").font(.system(size: 10, weight: .heavy))
+                    }
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+                .padding(.horizontal, 20)
+                .transition(.opacity)
+                .accessibilityHint("Shows the places on a map")
+            }
+        }
+        .padding(.bottom, 14)
+        .animation(.snappy, value: model.placeSummary)
+    }
+
+    /// One photo from each of the first three years.
+    private func highlights(_ memories: DayMemories) -> [MemoryItem] {
+        let picks = memories.years.compactMap { group in
+            group.items.first { model.isFavourite($0) && $0.kind != .video }
+                ?? group.items.first { $0.kind != .video }
+                ?? group.items.first
+        }
+        return Array(picks.prefix(3))
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 14) {
+            Spacer()
+            Image("Mascot")
+                .resizable()
+                .scaledToFit()
+                .frame(width: 150)
+                .accessibilityHidden(true)
+            Text("Nothing from this week")
+                .font(.system(size: 24, weight: .black, design: .rounded))
+            Text("You didn't take photos around this date in earlier years. Pick another day to look back at.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 40)
+            Button("Pick a date") { model.sheet = .calendar }
+                .buttonStyle(.borderedProminent)
+                .padding(.top, 6)
+            Spacer()
+        }
+    }
+
+    private var fallbackBanner: some View {
+        Banner(systemImage: "calendar.badge.clock", color: Palette.sky,
+               text: "Nothing on this exact day, so here's the same week in earlier years.")
+    }
+
+    private var limitedBanner: some View {
+        Banner(systemImage: "photo.badge.exclamationmark", color: Palette.sun,
+               text: "YearsAgo only sees the photos you picked.",
+               actionTitle: "Change") {
+            guard let root = UIApplication.shared.connectedScenes
+                .compactMap({ ($0 as? UIWindowScene)?.keyWindow?.rootViewController }).first else { return }
+            PHPhotoLibrary.shared().presentLimitedLibraryPicker(from: root) { _ in
+                Task { @MainActor in model.reload() }
+            }
+        }
+    }
+}
+
+struct Banner: View {
+    let systemImage: String
+    let color: Color
+    let text: LocalizedStringKey
+    var actionTitle: LocalizedStringKey?
+    var action: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(color)
+            Text(text)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let actionTitle, let action {
+                Button(actionTitle, action: action)
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+            }
+        }
+        .padding(12)
+        .background(color.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 20)
+    }
+}
+
+/// Up to three photos as tilted polaroids; tapping them opens the photos.
+struct PolaroidStack: View {
+    let items: [MemoryItem]
+    let shuffle: Int
+
+    private let tilts: [Double] = [-2, -11, 10]
+    private let offsets: [CGSize] = [CGSize(width: 0, height: -6), CGSize(width: -58, height: 14), CGSize(width: 58, height: 18)]
+
+    var body: some View {
+        ZStack {
+            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                let slot = (index + shuffle) % max(items.count, 1)
+                Polaroid(item: item)
+                    .rotationEffect(.degrees(tilts[slot]))
+                    .offset(offsets[slot])
+                    .zIndex(Double(items.count - slot))
+            }
+        }
+    }
+}
+
+struct Polaroid: View {
+    let item: MemoryItem
+
+    var body: some View {
+        AssetThumbnail(asset: item.asset, size: CGSize(width: 170, height: 190))
+            .frame(width: 160, height: 180)
+            .clipShape(RoundedRectangle(cornerRadius: 3))
+            .padding(9)
+            .padding(.bottom, 26)
+            .background(Color.white, in: RoundedRectangle(cornerRadius: 6))
+            .overlay(alignment: .bottomLeading) {
+                Text(item.date.formatted(.dateTime.year()))
+                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Color(hex: 0x1E1A2B).opacity(0.7))
+                    .padding(.leading, 12)
+                    .padding(.bottom, 7)
+            }
+            .shadow(color: .black.opacity(0.18), radius: 14, y: 8)
+    }
+}
+
+/// A button per earlier year: the year and how many photos and videos it has.
+struct YearBubbles: View {
+    let years: [YearGroup]
+    let open: (Int) -> Void
+    /// With more than three years, the ones in between start folded into one
+    /// dotted button.
+    @State private var expanded = false
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            HStack(spacing: 8) {
+                if expanded || years.count <= 3 {
+                    ForEach(years) { yearButton($0) }
+                } else if let first = years.first, let last = years.last {
+                    yearButton(first)
+                    inBetweenButton(Array(years.dropFirst().dropLast()))
+                    yearButton(last)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+            .frame(minWidth: UIScreen.main.bounds.width)
+        }
+        .scrollIndicators(.hidden)
+    }
+
+    private func yearButton(_ group: YearGroup) -> some View {
+        Button { open(group.yearsAgo) } label: {
+            HStack(spacing: 7) {
+                Circle().fill(Palette.fill(yearsAgo: group.yearsAgo)).frame(width: 10, height: 10)
+                Text(String(group.year))
+                    .font(.system(size: 15, weight: .heavy, design: .rounded))
+                Text(String(group.items.count))
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+            }
+            .foregroundStyle(Palette.ink)
+            .padding(.horizontal, 12)
+            .frame(height: 38)
+            .background(Palette.card, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(yearsAgoText(group.yearsAgo)), \(group.items.count) memories")
+        .transition(.scale(scale: 0.6).combined(with: .opacity))
+    }
+
+    /// The folded years: dots and their total number of photos.
+    private func inBetweenButton(_ middle: [YearGroup]) -> some View {
+        let count = middle.reduce(0) { $0 + $1.items.count }
+        return Button {
+            withAnimation(.spring(duration: 0.45, bounce: 0.3)) { expanded = true }
+        } label: {
+            HStack(spacing: 4) {
+                ForEach(middle.prefix(3)) { group in
+                    Circle().fill(Palette.fill(yearsAgo: group.yearsAgo)).frame(width: 8, height: 8)
+                }
+                Text(String(count))
+                    .font(.system(size: 12, weight: .heavy, design: .rounded))
+                    .foregroundStyle(Palette.muted)
+                    .padding(.leading, 3)
+            }
+            .padding(.horizontal, 12)
+            .frame(height: 38)
+            .background(Palette.card, in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(middle.count) more years, \(count) memories")
+        .accessibilityHint("Shows all years")
+    }
+}
+

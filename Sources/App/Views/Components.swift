@@ -1,0 +1,189 @@
+import Photos
+import SwiftUI
+
+/// The main button in the look's accent colour, sinking into its shadow
+/// when pressed.
+struct BigButton: View {
+    let title: LocalizedStringKey
+    var systemImage: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Text(title)
+                if let systemImage { Image(systemName: systemImage) }
+            }
+            .font(.system(size: 19, weight: .heavy, design: .rounded))
+            .textCase(Palette.outlined ? .uppercase : nil)
+            .foregroundStyle(Palette.onAccent)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 17)
+        }
+        .buttonStyle(PressDownStyle())
+    }
+}
+
+/// Sinks into its shadow when pressed.
+struct PressDownStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .themedBox(Palette.accent, cornerRadius: 20, raised: !configuration.isPressed)
+            .offset(x: configuration.isPressed && Palette.outlined ? 3 : 0, y: configuration.isPressed ? 3 : 0)
+            .animation(.spring(duration: 0.2), value: configuration.isPressed)
+    }
+}
+
+/// A round button on a white disc (or a material on photos).
+struct RoundButton: View {
+    let systemImage: String
+    var onPhoto = false
+    var tint: Color?
+    var size: CGFloat = 40
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { RoundIcon(systemImage: systemImage, onPhoto: onPhoto, tint: tint, size: size) }
+            .buttonStyle(.plain)
+    }
+}
+
+struct RoundIcon: View {
+    let systemImage: String
+    var onPhoto = false
+    var tint: Color?
+    var size: CGFloat = 40
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: size * 0.42, weight: .bold))
+            .foregroundStyle(tint ?? (onPhoto ? .white : Palette.ink))
+            .frame(width: size, height: size)
+            .background {
+                if onPhoto {
+                    Circle().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
+                } else if Palette.outlined {
+                    Circle().fill(Palette.card)
+                        .overlay(Circle().stroke(Palette.outline, lineWidth: 2))
+                        .background(Circle().fill(Palette.outline).offset(x: 2, y: 2))
+                } else {
+                    Circle().fill(Palette.card).shadow(color: .black.opacity(0.1), radius: 6, y: 3)
+                }
+            }
+            .contentShape(Circle())
+    }
+}
+
+/// The coloured label with "7 years ago" and the weekday and time. With
+/// `progress` (0...1) a darker shade fills it from the left, showing how far
+/// through the year's photos you are.
+struct YearSticker: View {
+    let yearsAgo: Int
+    let subtitle: String
+    var systemImage: String?
+    var progress: Double?
+
+    var body: some View {
+        VStack(spacing: 1) {
+            Text(yearsAgoText(yearsAgo))
+                .font(.system(size: 19, weight: .black, design: .rounded))
+            HStack(spacing: 4) {
+                if let systemImage { Image(systemName: systemImage) }
+                Text(subtitle)
+            }
+            .font(.system(size: 12, weight: .semibold, design: .rounded))
+            .opacity(0.92)
+        }
+        .foregroundStyle(Palette.onYear)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 7)
+        .frame(maxWidth: 220)
+        .background {
+            if let progress {
+                GeometryReader { geo in
+                    Rectangle()
+                        .fill(.black.opacity(0.2))
+                        .frame(width: geo.size.width * min(max(progress, 0), 1))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 18, style: .continuous))
+                .animation(.snappy, value: progress)
+            }
+        }
+        .themedBox(Palette.fill(yearsAgo: yearsAgo), cornerRadius: 18)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A small pill of text on a photo.
+struct PhotoPill: View {
+    let text: String
+    var systemImage: String?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let systemImage { Image(systemName: systemImage) }
+            Text(text)
+        }
+        .font(.system(size: 12, weight: .heavy, design: .rounded))
+        .foregroundStyle(.white)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.ultraThinMaterial, in: Capsule())
+        .environment(\.colorScheme, .dark)
+    }
+}
+
+/// A ring that fills while a photo or video downloads from iCloud.
+struct DownloadRing: View {
+    let progress: Double
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.white.opacity(0.3), lineWidth: 4)
+            Circle()
+                .trim(from: 0, to: max(0.03, progress))
+                .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Image(systemName: "icloud.and.arrow.down")
+                .font(.system(size: 13, weight: .bold))
+                .foregroundStyle(.white)
+        }
+        .frame(width: 40, height: 40)
+        .padding(8)
+        .background(.ultraThinMaterial, in: Circle())
+        .environment(\.colorScheme, .dark)
+        .accessibilityLabel("Downloading from iCloud")
+        .accessibilityValue(Text(progress, format: .percent.precision(.fractionLength(0))))
+    }
+}
+
+/// A picture from the library that fills its frame.
+struct AssetThumbnail: View {
+    let asset: PHAsset
+    var size = CGSize(width: 400, height: 400)
+    @State private var image: UIImage?
+
+    var body: some View {
+        Color.gray.opacity(0.15)
+            .overlay {
+                if let image {
+                    Image(uiImage: image).resizable().scaledToFill()
+                        .transition(.opacity)
+                }
+            }
+            .clipped()
+            .task(id: asset.localIdentifier) {
+                let scale = UIScreen.main.scale
+                guard let loaded = await ImageLoader.image(for: asset, size: CGSize(width: size.width * scale, height: size.height * scale)) else { return }
+                let ready = await ImageLoader.prepared(Unchecked(loaded))
+                withAnimation(.easeOut(duration: 0.2)) { image = ready }
+            }
+    }
+}
+
+/// "0:12"
+func durationText(_ seconds: TimeInterval) -> String {
+    let s = Int(seconds.rounded())
+    return String(format: "%d:%02d", s / 60, s % 60)
+}
+

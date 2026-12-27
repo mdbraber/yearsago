@@ -1,0 +1,93 @@
+name: Yearsago
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  developmentLanguage: en
+  bundleIdPrefix: org.yearsago
+configFiles:
+  Debug: Site.xcconfig
+  Release: Site.xcconfig
+settings:
+  base:
+    DEVELOPMENT_TEAM: $(YA_TEAM)
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "8"
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: "6.0"
+    # Everything runs on the main actor unless marked otherwise; background
+    # work (image analysis, video export) is marked nonisolated.
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    TARGETED_DEVICE_FAMILY: "1"
+    SWIFT_EMIT_LOC_STRINGS: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+    STRING_CATALOG_GENERATE_SYMBOLS: NO
+targets:
+  Yearsago:
+    type: application
+    platform: iOS
+    sources:
+      - Sources/App
+      - Sources/Shared
+      - Resources
+    dependencies:
+      - target: YearsagoWidget
+    scheme:
+      testTargets: [YearsagoUITests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(YA_APP_ID)
+        PRODUCT_NAME: Yearsago
+        CODE_SIGN_ENTITLEMENTS: entitlements/app.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-Prints AppIcon-Ollie"
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_CFBundleDisplayName: YearsAgo
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIRequiresFullScreen: YES
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "YearsAgo shows the photos and videos you took on this day in earlier years. They never leave your iPhone."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "YearsAgo saves your Then & Now photos to Apple Photos."
+        INFOPLIST_KEY_NSCameraUsageDescription: "YearsAgo uses the camera to retake an old photo for Then & Now."
+        INFOPLIST_KEY_UIBackgroundModes: "fetch"
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        YAAppGroup: group.$(YA_APP_ID)
+        ITSAppUsesNonExemptEncryption: false
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(YA_APP_ID).refresh
+        CFBundleURLTypes:
+          - CFBundleURLName: $(YA_APP_ID)
+            CFBundleURLSchemes: [yearsago]
+        UIBackgroundModes: [fetch]
+  YearsagoWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Sources/Widget
+      - Sources/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(YA_APP_ID).widget
+        PRODUCT_NAME: YearsagoWidget
+        CODE_SIGN_ENTITLEMENTS: entitlements/widget.entitlements
+        INFOPLIST_KEY_CFBundleDisplayName: YearsAgo
+    info:
+      path: Sources/Widget/Info.plist
+      properties:
+        YAAppGroup: group.$(YA_APP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+  YearsagoUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests/UITests]
+    dependencies:
+      - target: Yearsago
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(YA_APP_ID).uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated

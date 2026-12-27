@@ -1,0 +1,12 @@
+build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+.DS_Store
+mockup/preview.png
+# Original photos and design work files stay private
+brand/
+# Website build output
+website/node_modules/
+website/dist/
+website/.astro/

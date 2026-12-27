@@ -1,0 +1,116 @@
+import XCTest
+
+/// Swipes through the years like a person would, in the Simulator's sample
+/// library (scripts/stamp-photo.swift): 8 items last year, then 2, 3, 5, 7
+/// and 11 years ago.
+@MainActor
+final class SwipeTests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    private func open(_ link: String) {
+        app.launchArguments = ["-YALink", link]
+        app.launch()
+    }
+
+    /// The element on screen whose label contains `text`.
+    private func onScreen(_ text: String, timeout: TimeInterval = 5) -> Bool {
+        let element = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", text))
+            .firstMatch
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if element.exists && element.isHittable { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        return false
+    }
+
+    func testLastYearPhotosThenOlderYears() {
+        open("yearsago://year/1")
+        XCTAssertTrue(onScreen("1 of 8", timeout: 15), "starts on last year's first photo")
+        for n in 2...8 {
+            app.swipeLeft()
+            XCTAssertTrue(onScreen("\(n) of 8"), "photo \(n) after swiping left")
+        }
+        app.swipeLeft()
+        XCTAssertTrue(onScreen("2 years ago"), "older years follow last year's photos")
+        app.swipeLeft()
+        XCTAssertTrue(onScreen("3 years ago"), "next older year")
+        app.swipeRight()
+        app.swipeRight()
+        XCTAssertTrue(onScreen("8 of 8"), "swiping back returns to last year's last photo")
+    }
+
+    func testOpensOnOlderYearAndSwipesOn() {
+        open("yearsago://year/5")
+        XCTAssertTrue(onScreen("5 years ago", timeout: 15), "opens on the chosen year")
+        app.swipeLeft()
+        XCTAssertTrue(onScreen("7 years ago"))
+        // Scrolling the grid up and down must not stop sideways swiping.
+        app.swipeUp()
+        app.swipeDown()
+        app.swipeLeft()
+        XCTAssertTrue(onScreen("11 years ago"))
+        app.swipeRight()
+        app.swipeRight()
+        XCTAssertTrue(onScreen("5 years ago"))
+    }
+
+    func testOlderYearPhotosSwipeWithinTheYear() {
+        open("yearsago://year/7")
+        XCTAssertTrue(onScreen("7 years ago", timeout: 15))
+        // Neighbouring pages are loaded too; tap the first photo that's on screen.
+        let tiles = app.buttons.matching(NSPredicate(format: "label == 'Photo'"))
+        let visible = (0..<tiles.count).map { tiles.element(boundBy: $0) }.first { $0.isHittable }
+        XCTAssertNotNil(visible, "a photo in the grid")
+        visible?.tap()
+        XCTAssertTrue(onScreen("1 of 8"), "one at a time")
+        app.swipeLeft()
+        XCTAssertTrue(onScreen("2 of 8"), "swiping sideways goes through this year's photos")
+        app.swipeRight()
+        XCTAssertTrue(onScreen("1 of 8"), "and back")
+        // Tapping the photo goes back to the grid (a tap while the photos
+        // are still sliding first settles on a whole photo).
+        sleep(1)
+        app.tap()
+        XCTAssertTrue(onScreen("7 photos"), "back to the grid")
+        app.swipeLeft()
+        XCTAssertTrue(onScreen("11 years ago"), "from the grid, swiping moves to the next year")
+    }
+
+    func testSinglePhotosGoOnIntoTheNextYear() {
+        // yearsago://year/7/7 opens the last of that year's 8 photos one at a time.
+        open("yearsago://year/7/7")
+        XCTAssertTrue(onScreen("8 of 8", timeout: 15), "the last photo of 7 years ago")
+        app.swipeLeft()
+        XCTAssertTrue(onScreen("11 years ago"), "swiping on goes to the next year")
+        XCTAssertTrue(onScreen("1 of "), "its first photo, still one at a time")
+        app.swipeRight()
+        XCTAssertTrue(onScreen("8 of 8"), "and back into the year before")
+    }
+
+    func testTappingPhotosOnStartScreenOpensThem() {
+        open("yearsago://today")
+        let photos = app.buttons["Show the photos"]
+        XCTAssertTrue(photos.waitForExistence(timeout: 15))
+        photos.tap()
+        XCTAssertTrue(onScreen("1 of 8"), "opens last year's first photo")
+    }
+
+    func testFoldedYearsExpand() {
+        open("yearsago://today")
+        // Year buttons are labelled "N years ago, M memories".
+        XCTAssertTrue(onScreen("1 year ago,", timeout: 15), "newest year shown")
+        XCTAssertTrue(onScreen("11 years ago,"), "oldest year shown")
+        XCTAssertFalse(onScreen("3 years ago,", timeout: 1), "years in between start folded")
+        let more = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "more years")).firstMatch
+        XCTAssertTrue(more.exists)
+        more.tap()
+        XCTAssertTrue(onScreen("3 years ago,"), "all years after expanding")
+    }
+}

@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yearsago – design mockup</title>
+<style>
+  :root{
+    --ink:#1E1A2B; --paper:#FFF7EC; --muted:#8A8197;
+    /* one colour per year, cycling */
+    --y1:#FF5E5B;   /* coral   */
+    --y2:#2BB59A;   /* mint    */
+    --y3:#6C63FF;   /* violet  */
+    --y4:#FFB627;   /* sun     */
+    --y5:#1FA2FF;   /* sky     */
+    --y6:#E5487F;   /* berry   */
+    --y7:#8F5BD8;   /* plum    */
+    --r:22px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;background:#EDE7F3;color:var(--ink);padding:40px 24px 80px}
+  h1{font-size:34px;letter-spacing:-.5px}
+  .intro{max-width:1180px;margin:0 auto 28px}
+  .intro p{color:#5b5368;margin-top:6px;max-width:760px;line-height:1.45}
+  .board{display:flex;flex-wrap:wrap;gap:36px 28px;justify-content:center;max-width:1240px;margin:0 auto}
+  .slot{width:300px}
+  .slot h3{font-size:15px;margin:14px 4px 4px}
+  .slot p{font-size:13px;color:#5b5368;line-height:1.45;margin:0 4px}
+
+  /* phone frame */
+  .phone{width:300px;height:650px;border-radius:46px;background:#111;padding:10px;box-shadow:0 30px 60px -25px rgba(40,20,70,.45)}
+  .screen{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;background:var(--paper)}
+  .status{position:absolute;top:0;left:0;right:0;height:40px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:13px;font-weight:700;z-index:20}
+  .status.light{color:#fff}
+  .island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:92px;height:26px;border-radius:20px;background:#000;z-index:21}
+  .home-ind{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:110px;height:4px;border-radius:3px;background:rgba(0,0,0,.35);z-index:21}
+  .home-ind.light{background:rgba(255,255,255,.7)}
+
+  /* placeholder photos: gradient + emoji subject */
+  .ph{position:relative;display:flex;align-items:center;justify-content:center;font-size:44px;overflow:hidden}
+  .ph::after{content:"";position:absolute;inset:0;background:radial-gradient(120% 80% at 30% 20%,rgba(255,255,255,.25),transparent 60%)}
+  .g1{background:linear-gradient(160deg,#9AD0EC,#F4D19B 70%,#E9B872)}
+  .g2{background:linear-gradient(170deg,#3A4A6B,#7C6A8E 60%,#D9A47C)}
+  .g3{background:linear-gradient(160deg,#D7E8C6,#9CC58F 60%,#5E8C61)}
+  .g4{background:linear-gradient(160deg,#F7E1D0,#E6B8A2 60%,#B4846C)}
+  .g5{background:linear-gradient(160deg,#CFE3F3,#E9EEF2 50%,#8FA9C0)}
+  .g6{background:linear-gradient(160deg,#2C2F3E,#4E5868 60%,#7A8A6A)}
+  .g7{background:linear-gradient(160deg,#FFE29A,#FFB88C 60%,#E56B6F)}
+  .g8{background:linear-gradient(160deg,#B8C6DB,#F5F7FA)}
+  .g9{background:linear-gradient(160deg,#F2D7EE,#C9A7EB 60%,#7F6BB0)}
+
+  /* year header — a floating “sticker” rather than a full colour bar */
+  .yhead{position:absolute;top:44px;left:12px;right:12px;display:flex;align-items:center;gap:8px;z-index:15}
+  .round{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:800;background:rgba(255,255,255,.92);color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.12);flex:none}
+  .sticker{flex:1;text-align:center;border-radius:18px;padding:6px 10px 7px;color:#fff;transform:rotate(-1.5deg);box-shadow:0 6px 0 rgba(0,0,0,.15)}
+  .sticker b{display:block;font-size:18px;letter-spacing:.2px}
+  .sticker span{font-size:11px;font-weight:700;opacity:.9;letter-spacing:.6px;text-transform:uppercase}
+  .yearline{position:absolute;top:106px;left:0;right:0;display:flex;justify-content:center;gap:5px;z-index:15}
+  .yearline i{width:6px;height:6px;border-radius:50%;background:rgba(30,26,43,.2)}
+  .yearline i.on{width:18px;border-radius:4px;background:var(--ink)}
+  .yearline.light i{background:rgba(255,255,255,.4)}
+  .yearline.light i.on{background:#fff}
+
+  /* action rail */
+  .rail{position:absolute;right:12px;bottom:34px;display:flex;flex-direction:column;gap:12px;align-items:center;z-index:15}
+  .act{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.95);display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 6px 14px rgba(0,0,0,.18)}
+  .act.big{width:58px;height:58px;font-size:24px;color:#fff}
+  .act.on{color:#FF3B6B}
+  .tn{position:relative}
+  .tn small{position:absolute;bottom:-4px;right:-6px;background:var(--ink);color:#fff;font-size:8px;font-weight:800;border-radius:7px;padding:2px 4px}
+
+  .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:800}
+  .note{position:absolute;font-size:11px;font-weight:800;color:#fff;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);border-radius:999px;padding:5px 10px;z-index:15}
+</style>
+</head>
+<body>
+
+<div class="intro">
+  <h1>Yearsago · design mockup</h1>
+  <p>A look back at what you photographed on this day in earlier years, from your Apple Photos library only. Each year gets its own colour; you swipe left and right between years. Last year is shown one photo at a time; older years open as a mosaic, and videos always play one at a time.</p>
+</div>
+
+<div class="board">
+
+<!-- 1. TODAY -->
+<div class="slot">
+<div class="phone"><div class="screen" style="background:var(--paper)">
+  <div class="island"></div><div class="status"><span>9:41</span><span>●●● 82</span></div>
+
+  <div style="position:absolute;top:52px;left:20px;right:20px;display:flex;justify-content:space-between;align-items:flex-start">
+    <div>
+      <div style="font-size:13px;font-weight:800;color:var(--muted);letter-spacing:.8px">SUNDAY</div>
+      <div style="font-size:36px;font-weight:900;letter-spacing:-1px;line-height:1">27 Dec</div>
+    </div>
+    <div style="display:flex;gap:8px"><div class="round">♥</div><div class="round">⚙︎</div></div>
+  </div>
+
+  <!-- stacked polaroids -->
+  <div style="position:absolute;top:140px;left:0;right:0;height:230px">
+    <div class="ph g3" style="position:absolute;left:46px;top:28px;width:150px;height:170px;border:8px solid #fff;border-bottom-width:28px;border-radius:6px;transform:rotate(-11deg);box-shadow:0 10px 20px rgba(0,0,0,.15)">🌲</div>
+    <div class="ph g7" style="position:absolute;right:42px;top:22px;width:150px;height:170px;border:8px solid #fff;border-bottom-width:28px;border-radius:6px;transform:rotate(9deg);box-shadow:0 10px 20px rgba(0,0,0,.15)">🎂</div>
+    <div class="ph g4" style="position:absolute;left:68px;top:6px;width:150px;height:180px;border:8px solid #fff;border-bottom-width:30px;border-radius:6px;transform:rotate(-1deg);box-shadow:0 14px 26px rgba(0,0,0,.2)">🐕</div>
+    <div style="position:absolute;right:40px;top:0;font-size:28px;transform:rotate(14deg)">✨</div>
+  </div>
+
+  <div style="position:absolute;top:385px;left:0;right:0;text-align:center">
+    <div style="font-size:22px;font-weight:900">38 memories</div>
+    <div style="font-size:13px;color:var(--muted);font-weight:700">from 7 different years</div>
+  </div>
+
+  <!-- year bubbles -->
+  <div style="position:absolute;top:448px;left:14px;right:14px;display:flex;justify-content:space-between">
+    <div style="text-align:center"><div class="round" style="background:var(--y1);color:#fff;width:42px;height:42px">1</div><div style="font-size:10px;font-weight:800;margin-top:4px;color:var(--muted)">12</div></div>
+    <div style="text-align:center"><div class="round" style="background:var(--y2);color:#fff;width:42px;height:42px">2</div><div style="font-size:10px;font-weight:800;margin-top:4px;color:var(--muted)">6</div></div>
+    <div style="text-align:center"><div class="round" style="background:var(--y3);color:#fff;width:42px;height:42px">3</div><div style="font-size:10px;font-weight:800;margin-top:4px;color:var(--muted)">4</div></div>
+    <div style="text-align:center"><div class="round" style="background:var(--y5);color:#fff;width:42px;height:42px">5</div><div style="font-size:10px;font-weight:800;margin-top:4px;color:var(--muted)">9</div></div>
+    <div style="text-align:center"><div class="round" style="background:var(--y6);color:#fff;width:42px;height:42px">7</div><div style="font-size:10px;font-weight:800;margin-top:4px;color:var(--muted)">5</div></div>
+    <div style="text-align:center"><div class="round" style="background:var(--y7);color:#fff;width:42px;height:42px">11</div><div style="font-size:10px;font-weight:800;margin-top:4px;color:var(--muted)">2</div></div>
+  </div>
+
+  <div style="position:absolute;left:20px;right:20px;bottom:32px">
+    <div style="background:var(--ink);color:#fff;border-radius:20px;padding:16px;text-align:center;font-size:18px;font-weight:900;box-shadow:0 6px 0 #000">Let's go back ↩︎</div>
+  </div>
+  <div class="home-ind"></div>
+</div></div>
+<h3>1 · Today</h3>
+<p>Opening screen: today's date, a stack of highlights and a bubble per year with its count of photos. Tapping a bubble jumps straight to that year.</p>
+</div>
+
+<!-- 2. ONE YEAR AGO, ONE BY ONE -->
+<div class="slot">
+<div class="phone"><div class="screen" style="background:#2a2022">
+  <!-- blurred copy of the photo fills the screen -->
+  <div class="ph g4" style="position:absolute;inset:-20px;filter:blur(22px) brightness(.75);font-size:0"></div>
+  <div class="island"></div><div class="status light"><span>9:41</span><span>●●● 82</span></div>
+  <div class="yhead">
+    <div class="round">‹</div>
+    <div class="sticker" style="background:var(--y1)"><b>1 year ago</b><span>☀︎ Saturday · 14:56</span></div>
+    <div class="round">•••</div>
+  </div>
+  <div class="yearline light"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="ph g4" style="position:absolute;top:150px;left:0;right:0;height:330px;font-size:70px">🐕</div>
+
+  <!-- position in this year -->
+  <div style="position:absolute;left:12px;top:220px;display:flex;flex-direction:column;gap:5px;z-index:15">
+    <i style="width:4px;height:22px;border-radius:2px;background:#fff"></i>
+    <i style="width:4px;height:10px;border-radius:2px;background:rgba(255,255,255,.4)"></i>
+    <i style="width:4px;height:10px;border-radius:2px;background:rgba(255,255,255,.4)"></i>
+    <i style="width:4px;height:10px;border-radius:2px;background:rgba(255,255,255,.4)"></i>
+  </div>
+
+  <div class="note" style="left:14px;bottom:40px">📍 Amsterdam</div>
+  <div class="note" style="left:14px;bottom:74px">1 of 12 · swipe up ↑</div>
+
+  <div class="rail">
+    <div class="act tn">📷<small>THEN&amp;NOW</small></div>
+    <div class="act on">♥</div>
+    <div class="act big" style="background:var(--y1)">↗︎</div>
+  </div>
+  <div class="home-ind light"></div>
+</div></div>
+<h3>2 · Last year, one photo at a time</h3>
+<p>Swipe up for the next photo, left or right for another year. The photo sits on a blurred copy of itself. Heart adds it to your Apple Photos favourites; the camera starts a Then &amp; Now.</p>
+</div>
+
+<!-- 3. OLDER YEAR MOSAIC -->
+<div class="slot">
+<div class="phone"><div class="screen" style="background:var(--paper)">
+  <div class="island"></div><div class="status"><span>9:41</span><span>●●● 82</span></div>
+  <div class="yhead">
+    <div class="round">‹</div>
+    <div class="sticker" style="background:var(--y6);transform:rotate(1.5deg)"><b>7 years ago</b><span>☾ Friday · 2019</span></div>
+    <div class="round">•••</div>
+  </div>
+  <div class="yearline"><i></i><i></i><i></i><i></i><i class="on"></i><i></i></div>
+
+  <div style="position:absolute;top:122px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center">
+    <span style="font-size:12px;font-weight:800;color:var(--muted)">9 photos · 2 videos</span>
+    <span class="pill" style="background:var(--ink);color:#fff">▶︎ Play all</span>
+  </div>
+
+  <div style="position:absolute;top:156px;left:8px;right:8px;bottom:0;display:grid;grid-auto-flow:dense;grid-template-columns:1fr 1fr 1fr;grid-auto-rows:92px;gap:5px">
+    <div class="ph g5" style="grid-column:span 2;grid-row:span 2;border-radius:16px">⛸️</div>
+    <div class="ph g2" style="border-radius:12px;font-size:30px">🔑</div>
+    <div class="ph g8" style="border-radius:12px;font-size:30px">🏟️
+      <span style="position:absolute;bottom:6px;right:6px;font-size:10px;font-weight:800;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;padding:2px 6px;z-index:2">▶︎ 0:12</span></div>
+    <div class="ph g6" style="border-radius:12px;font-size:30px">🍜</div>
+    <div class="ph g9" style="border-radius:12px;font-size:30px">🎉
+      <span style="position:absolute;top:6px;right:7px;font-size:13px;color:#FF3B6B;z-index:2">♥</span></div>
+    <div class="ph g5" style="grid-column:span 2;border-radius:12px;font-size:30px">⛸️
+      <span style="position:absolute;bottom:6px;right:6px;font-size:10px;font-weight:800;color:#fff;background:rgba(0,0,0,.45);border-radius:8px;padding:2px 6px;z-index:2">▶︎ 0:41</span></div>
+    <div class="ph g1" style="border-radius:12px;font-size:30px">🚆</div>
+    <div class="ph g3" style="border-radius:12px;font-size:30px">🌳</div>
+    <div class="ph g7" style="border-radius:12px;font-size:30px">🥨</div>
+  </div>
+  <div class="home-ind"></div>
+</div></div>
+<h3>3 · Older years as a mosaic</h3>
+<p>Years further back open as a grid with a mix of tile sizes. Videos show their length; hearts mark favourites. Tapping a tile, or Play all, opens the one-at-a-time view.</p>
+</div>
+
+<!-- 4. VIDEO -->
+<div class="slot">
+<div class="phone"><div class="screen" style="background:#0d0f14">
+  <div class="ph g6" style="position:absolute;inset:0;font-size:80px">🐕‍🦺</div>
+  <div class="island"></div><div class="status light"><span>9:41</span><span>●●● 82</span></div>
+  <div class="yhead">
+    <div class="round">‹</div>
+    <div class="sticker" style="background:var(--y1)"><b>1 year ago</b><span>☾ Saturday · 22:17</span></div>
+    <div class="round">•••</div>
+  </div>
+  <div class="yearline light"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="note" style="left:14px;bottom:112px">Autoplay on · muted</div>
+
+  <div class="rail" style="bottom:96px">
+    <div class="act tn">📷<small>THEN&amp;NOW</small></div>
+    <div class="act">♡</div>
+    <div class="act big" style="background:var(--y1)">↗︎</div>
+  </div>
+
+  <!-- player controls -->
+  <div style="position:absolute;left:12px;right:12px;bottom:30px;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:999px;padding:8px 14px 8px 8px;z-index:15">
+    <div class="round" style="width:32px;height:32px;font-size:14px">🔇</div>
+    <div class="round" style="width:32px;height:32px;font-size:12px">❚❚</div>
+    <div style="flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.3);position:relative">
+      <div style="position:absolute;left:0;top:0;bottom:0;width:62%;border-radius:3px;background:#fff"></div>
+      <div style="position:absolute;left:62%;top:50%;width:13px;height:13px;border-radius:50%;background:#fff;transform:translate(-50%,-50%)"></div>
+    </div>
+    <span style="color:#fff;font-size:11px;font-weight:800">0:08</span>
+  </div>
+  <div class="home-ind light"></div>
+</div></div>
+<h3>4 · Videos, one at a time</h3>
+<p>Videos fill the screen and start by themselves, muted. Swipe up for the next one when it ends; tap the speaker for sound. Live Photos play their short clip too.</p>
+</div>
+
+<!-- 5. THEN & NOW CAMERA -->
+<div class="slot">
+<div class="phone"><div class="screen" style="background:#000">
+  <!-- live camera -->
+  <div class="ph g3" style="position:absolute;inset:0;filter:saturate(1.2);font-size:0"></div>
+  <!-- ghost of the old photo -->
+  <div class="ph g4" style="position:absolute;top:120px;left:0;right:0;height:360px;opacity:.45;font-size:90px;outline:2px dashed rgba(255,255,255,.8);outline-offset:-10px">🐕</div>
+  <div class="island"></div><div class="status light"><span>9:41</span><span>●●● 82</span></div>
+
+  <div style="position:absolute;top:50px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:15">
+    <div class="round">✕</div>
+    <span class="pill" style="background:#fff;color:var(--ink)">2025 → <span style="color:var(--y1)">now</span></span>
+    <div class="round">⟲</div>
+  </div>
+
+  <!-- ghost opacity -->
+  <div style="position:absolute;top:140px;right:16px;height:150px;width:30px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:15">
+    <span style="font-size:14px">👻</span>
+    <div style="flex:1;width:5px;border-radius:3px;background:rgba(255,255,255,.35);position:relative">
+      <div style="position:absolute;bottom:0;left:0;right:0;height:45%;border-radius:3px;background:#fff"></div>
+      <div style="position:absolute;bottom:45%;left:50%;width:16px;height:16px;border-radius:50%;background:#fff;transform:translate(-50%,50%)"></div>
+    </div>
+  </div>
+
+  <div class="note" style="left:50%;transform:translateX(-50%);top:494px;white-space:nowrap">Line up the ghost</div>
+
+  <div style="position:absolute;left:0;right:0;bottom:30px;display:flex;justify-content:space-around;align-items:center;z-index:15">
+    <div class="ph g4" style="width:46px;height:46px;border-radius:12px;border:2px solid #fff;font-size:20px">🐕</div>
+    <div style="width:76px;height:76px;border-radius:50%;border:5px solid #fff;display:flex;align-items:center;justify-content:center">
+      <div style="width:58px;height:58px;border-radius:50%;background:var(--y1)"></div></div>
+    <div class="round" style="width:46px;height:46px;background:rgba(255,255,255,.25);color:#fff">⇆</div>
+  </div>
+  <div class="home-ind light"></div>
+</div></div>
+<h3>5 · Then &amp; Now: retake it</h3>
+<p>The camera shows the old photo as a see-through “ghost” so you can line it up. The slider changes how see-through it is; the button bottom right switches between the front and back cameras.</p>
+</div>
+
+<!-- 6. THEN & NOW RESULT -->
+<div class="slot">
+<div class="phone"><div class="screen" style="background:var(--paper)">
+  <div class="island"></div><div class="status"><span>9:41</span><span>●●● 82</span></div>
+  <div style="position:absolute;top:50px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center">
+    <div class="round">‹</div>
+    <div style="font-size:18px;font-weight:900">Then &amp; Now</div>
+    <div class="round">✓</div>
+  </div>
+
+  <!-- the card that gets shared -->
+  <div style="position:absolute;top:104px;left:18px;right:18px;height:360px;background:#fff;border-radius:24px;padding:10px;transform:rotate(-1.2deg);box-shadow:0 18px 30px -12px rgba(40,20,70,.35)">
+    <div style="position:relative;height:290px;border-radius:16px;overflow:hidden;display:flex">
+      <div class="ph g4" style="flex:1;font-size:56px">🐕</div>
+      <div class="ph g3" style="flex:1;font-size:56px">🐕</div>
+      <div style="position:absolute;top:0;bottom:0;left:50%;width:4px;background:#fff;transform:translateX(-50%)"></div>
+      <div class="round" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:34px;height:34px;font-size:13px">⇔</div>
+      <span class="pill" style="position:absolute;top:10px;left:10px;background:var(--y1);color:#fff">THEN · 2025</span>
+      <span class="pill" style="position:absolute;top:10px;right:10px;background:var(--ink);color:#fff">NOW</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:12px 6px 0">
+      <span style="font-weight:900">A year on</span>
+      <span style="font-size:11px;font-weight:800;color:var(--muted)">27 Dec</span>
+    </div>
+  </div>
+
+  <!-- layout choice -->
+  <div style="position:absolute;top:486px;left:0;right:0;display:flex;justify-content:center;gap:8px">
+    <span class="pill" style="background:var(--ink);color:#fff">▯▯ Split</span>
+    <span class="pill" style="background:#fff">▭ Stacked</span>
+    <span class="pill" style="background:#fff">◐ Wipe video</span>
+  </div>
+
+  <div style="position:absolute;left:18px;right:18px;bottom:30px;display:flex;gap:10px">
+    <div style="flex:1;background:#fff;border-radius:18px;padding:14px;text-align:center;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.08)">⤓ Save</div>
+    <div style="flex:1;background:var(--y1);color:#fff;border-radius:18px;padding:14px;text-align:center;font-weight:900;box-shadow:0 5px 0 rgba(0,0,0,.18)">↗︎ Share</div>
+  </div>
+  <div class="home-ind"></div>
+</div></div>
+<h3>6 · Then &amp; Now: result</h3>
+<p>Old and new side by side on a card, as a split, one above the other, or a short video that wipes from then to now. Save puts both the new photo and the card into a “Yearsago” album in Apple Photos.</p>
+</div>
+
+</div>
+</body>
+</html>

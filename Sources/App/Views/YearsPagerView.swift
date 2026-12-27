@@ -1,0 +1,554 @@
+import Photos
+import SwiftUI
+
+/// One page in the sideways pager: a photo from last year, or an older year.
+enum PagerPage: Identifiable, Hashable {
+    /// One photo or video from last year, with its place in that year.
+    case photo(MemoryItem, group: YearGroup, index: Int)
+    /// An older year, shown as a grid.
+    case year(YearGroup)
+
+    var id: String {
+        switch self {
+        case .photo(let item, _, _): "photo-" + item.id
+        case .year(let group): "year-\(group.yearsAgo)"
+        }
+    }
+
+    var group: YearGroup {
+        switch self {
+        case .photo(_, let group, _), .year(let group): group
+        }
+    }
+}
+
+/// Swipe left and right: last year's photos one at a time, then a page per
+/// older year.
+struct YearsPagerView: View {
+    let startYearsAgo: Int
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    /// The page on screen.
+    @State private var selection: String
+    /// The page to open on, worked out once.
+    private let startID: String
+
+    init(startYearsAgo: Int, startIndex: Int? = nil, memories: DayMemories?) {
+        self.startYearsAgo = startYearsAgo
+        let pages = Self.pages(for: memories)
+        let id: String
+        if startYearsAgo == 1, let group = memories?.group(yearsAgo: 1), !group.items.isEmpty {
+            let index = min(startIndex ?? 0, group.items.count - 1)
+            id = "photo-" + group.items[index].id
+        } else {
+            id = "year-\(startYearsAgo)"
+        }
+        startID = pages.contains { $0.id == id } ? id : (pages.first?.id ?? id)
+        _selection = State(initialValue: startID)
+        // An older year with a photo given opens that photo one at a time.
+        if startYearsAgo != 1, let startIndex, let group = memories?.group(yearsAgo: startYearsAgo),
+           group.items.indices.contains(startIndex) {
+            _feedYear = State(initialValue: startYearsAgo)
+            _feedItemID = State(initialValue: group.items[startIndex].id)
+        }
+    }
+
+    static func pages(for memories: DayMemories?) -> [PagerPage] {
+        guard let memories else { return [] }
+        return memories.years.flatMap { group -> [PagerPage] in
+            group.yearsAgo == 1
+                ? group.items.indices.map { PagerPage.photo(group.items[$0], group: group, index: $0) }
+                : [PagerPage.year(group)]
+        }
+    }
+
+    /// The older year whose photos are open one at a time, if any.
+    @State private var feedYear: Int?
+    /// The photo shown in that one-at-a-time view.
+    @State private var feedItemID: String?
+
+    var body: some View {
+        let pages = Self.pages(for: model.memories)
+        let years = model.memories?.years ?? []
+        ZStack(alignment: .top) {
+            let current = pages.firstIndex { $0.id == selection } ?? 0
+            // The system page view: it always lands on a whole page, also on
+            // slower iPhones, and opens straight on the page to start with.
+            TabView(selection: $selection) {
+                ForEach(Array(pages.enumerated()), id: \.element.id) { offset, page in
+                    Group {
+                        // Only pages next to the one on screen load photos.
+                        if abs(offset - current) > 1 {
+                            Color.black
+                        } else {
+                            switch page {
+                            case .photo(let item, _, _):
+                                MediaPage(item: item, isActive: selection == page.id) {
+                                    advance(from: page, in: pages)
+                                }
+                            case .year(let group):
+                                YearPage(group: group, isVisible: selection == page.id,
+                                         showingFeed: feedBinding(for: group), currentID: $feedItemID)
+                            }
+                        }
+                    }
+                    .ignoresSafeArea()
+                    .tag(page.id)
+                }
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .ignoresSafeArea()
+
+            // Last year's photo buttons stay put while the photos slide.
+            if case .photo(let item, let group, let index)? = pages.first(where: { $0.id == selection }) {
+                MediaControls(item: item, position: index + 1, total: group.items.count)
+                    .id(item.id)
+                    .transition(.opacity.animation(.easeOut(duration: 0.15)))
+                    .ignoresSafeArea()
+            }
+
+            // Photos one at a time, on through all the years.
+            if feedYear != nil {
+                YearPhotoPager(years: years, currentID: $feedItemID) {
+                    withAnimation(.snappy) { feedYear = nil }
+                }
+                .transition(.opacity)
+            }
+
+            // The bar stays put while the pages move underneath.
+            if let page = pages.first(where: { $0.id == selection }) {
+                header(for: page, years: years)
+                    .animation(.snappy, value: selection)
+                    .animation(.snappy, value: feedYear)
+            }
+        }
+        .ignoresSafeArea()
+        .background(Color.black)
+        .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: feedItemID) { _, id in
+            // Swiping on into another year: keep the pager underneath (and so
+            // the header) on that year, so closing shows its grid.
+            guard feedYear != nil, let id,
+                  let group = years.first(where: { group in group.items.contains { $0.id == id } }) else { return }
+            feedYear = group.yearsAgo
+            let pageID = group.yearsAgo == 1 ? "photo-" + id : "year-\(group.yearsAgo)"
+            if pageID != selection {
+                var t = Transaction()
+                t.disablesAnimations = true
+                withTransaction(t) { selection = pageID }
+            }
+        }
+        .onChange(of: selection) {
+            // Leaving an older year closes its one-at-a-time view.
+            if let feedYear, pages.first(where: { $0.id == selection })?.group.yearsAgo != feedYear {
+                self.feedYear = nil
+            }
+        }
+        .onAppear { model.pendingItemIndex = nil }
+        .onChange(of: pages.map(\.id)) { _, now in
+            if now.isEmpty {
+                dismiss()
+            } else if !now.contains(selection) {
+                selection = now[0]
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func feedBinding(for group: YearGroup) -> Binding<Bool> {
+        Binding { feedYear == group.yearsAgo } set: { feedYear = $0 ? group.yearsAgo : nil }
+    }
+
+    /// The fixed bar for the page on screen.
+    @ViewBuilder
+    private func header(for page: PagerPage, years: [YearGroup]) -> some View {
+        let group = page.group
+        let yearIndex = years.firstIndex { $0.yearsAgo == group.yearsAgo } ?? 0
+        switch page {
+        case .photo(let item, _, let index):
+            YearHeader(group: group, subtitle: Self.timeText(item.date),
+                       yearIndex: yearIndex, yearCount: years.count, onPhoto: true,
+                       progress: Double(index + 1) / Double(max(group.items.count, 1)),
+                       back: { dismiss() }) {
+                YearMenu(group: group, item: item)
+            }
+        case .year:
+            let inFeed = feedYear == group.yearsAgo
+            let item = inFeed ? group.items.first { $0.id == feedItemID } ?? group.items.first : nil
+            let index = item.flatMap { item in group.items.firstIndex { $0.id == item.id } }
+            YearHeader(group: group,
+                       subtitle: item.map { Self.timeText($0.date) }
+                           ?? (group.items.first?.date ?? .now).formatted(.dateTime.weekday(.wide)) + " · " + String(group.year),
+                       yearIndex: yearIndex, yearCount: years.count, onPhoto: inFeed,
+                       progress: index.map { Double($0 + 1) / Double(max(group.items.count, 1)) },
+                       back: {
+                           if inFeed { withAnimation(.snappy) { feedYear = nil } } else { dismiss() }
+                       }) {
+                YearMenu(group: group, item: item)
+            }
+        }
+    }
+
+    static func timeText(_ date: Date) -> String {
+        date.formatted(.dateTime.weekday(.wide)) + " " + date.formatted(.dateTime.hour().minute())
+    }
+
+    /// After a video ends, move on to the next page.
+    private func advance(from page: PagerPage, in pages: [PagerPage]) {
+        guard let index = pages.firstIndex(of: page), pages.indices.contains(index + 1) else { return }
+        withAnimation(.smooth) { selection = pages[index + 1].id }
+    }
+}
+
+/// The top of a year's page: back, the coloured year label, more options,
+/// and the dots showing which year this is.
+struct YearHeader<MenuContent: View>: View {
+    let group: YearGroup
+    let subtitle: String
+    var systemImage: String?
+    let yearIndex: Int
+    let yearCount: Int
+    let onPhoto: Bool
+    /// How far through last year's photos (0...1), shown in the year label.
+    var progress: Double?
+    let back: () -> Void
+    @ViewBuilder let menu: () -> MenuContent
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(alignment: .center, spacing: 8) {
+                RoundButton(systemImage: "chevron.left", onPhoto: onPhoto, action: back)
+                    .accessibilityLabel("Back")
+                Spacer()
+                YearSticker(yearsAgo: group.yearsAgo, subtitle: subtitle, systemImage: systemImage, progress: progress)
+                Spacer()
+                Menu(content: menu) { RoundIcon(systemImage: "ellipsis", onPhoto: onPhoto) }
+                    .accessibilityLabel("More")
+            }
+            YearDots(count: yearCount, current: yearIndex, onPhoto: onPhoto)
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 60)
+    }
+}
+
+/// The "more" menu for a year or one of its photos.
+struct YearMenu: View {
+    let group: YearGroup
+    var item: MemoryItem?
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button { model.sheet = .slideshow(startYearsAgo: group.yearsAgo) } label: {
+            Label("Slideshow", systemImage: "play.rectangle.on.rectangle")
+        }
+        if item != nil {
+            // iOS has no way for apps to open one specific photo in Photos;
+            // this opens the Photos app itself.
+            Button {
+                if let url = URL(string: "photos-redirect://") { UIApplication.shared.open(url) }
+            } label: { Label("Open Photos", systemImage: "photo.on.rectangle") }
+        }
+        if let item {
+            Section {
+                Button { model.hide(item) } label: {
+                    Label(item.kind == .video ? "Hide this video" : "Hide this photo", systemImage: "eye.slash")
+                }
+                Button { model.sheet = .hideFromAlbum(item) } label: {
+                    Label("Hide an album…", systemImage: "rectangle.stack.badge.minus")
+                }
+            }
+        }
+        Section {
+            Button(role: .destructive) { model.hideDay(of: group) } label: {
+                Label("Hide this day", systemImage: "calendar.badge.minus")
+            }
+        }
+    }
+}
+
+/// An older year: a grid that fills the screen. Tapping a photo opens the
+/// year's photos one at a time (YearPhotoPager). The bar above belongs to
+/// the pager.
+struct YearPage: View {
+    let group: YearGroup
+    let isVisible: Bool
+    @Binding var showingFeed: Bool
+    @Binding var currentID: String?
+
+    var body: some View {
+        MosaicView(group: group) { item in
+            currentID = item.id
+            withAnimation(.snappy) { showingFeed = true }
+        }
+    }
+}
+
+/// One year's photos and videos, one at a time, swiping left and right.
+struct YearPhotoPager: View {
+    /// All years: swiping past a year's last photo goes on to the next year.
+    let years: [YearGroup]
+    @Binding var currentID: String?
+    /// Back to the grid (tapping a photo).
+    let close: () -> Void
+    @State private var selection: String
+    private let items: [(item: MemoryItem, group: YearGroup, index: Int)]
+
+    init(years: [YearGroup], currentID: Binding<String?>, close: @escaping () -> Void) {
+        self.years = years
+        self.close = close
+        _currentID = currentID
+        let items = years.flatMap { group in group.items.enumerated().map { (item: $0.element, group: group, index: $0.offset) } }
+        self.items = items
+        _selection = State(initialValue: currentID.wrappedValue ?? items.first?.item.id ?? "")
+    }
+
+    var body: some View {
+        let current = items.firstIndex { $0.item.id == selection } ?? 0
+        // The system page view: it always finishes on a whole photo, and a tap
+        // while the photos slide stops them instead of reaching the photo.
+        TabView(selection: $selection) {
+            ForEach(Array(items.enumerated()), id: \.element.item.id) { offset, entry in
+                Group {
+                    if abs(offset - current) > 1 {
+                        Color.black
+                    } else {
+                        MediaPage(item: entry.item, isActive: selection == entry.item.id, onTap: close) {
+                            if items.indices.contains(offset + 1) {
+                                withAnimation(.smooth) { selection = items[offset + 1].item.id }
+                            }
+                        }
+                    }
+                }
+                .ignoresSafeArea()
+                .tag(entry.item.id)
+            }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
+        .overlay {
+            if items.indices.contains(current) {
+                let entry = items[current]
+                MediaControls(item: entry.item, position: entry.index + 1, total: entry.group.items.count)
+                    .id(entry.item.id)
+                    .transition(.opacity.animation(.easeOut(duration: 0.15)))
+                    .ignoresSafeArea()
+            }
+        }
+        .onChange(of: selection) { _, new in currentID = new }
+        // Full screen, like the main pager, so photos are centred on the
+        // whole screen and nothing shows through at the edges.
+        .ignoresSafeArea()
+        .background(Color.black)
+    }
+}
+
+/// Which year you're on, as a row of dots.
+struct YearDots: View {
+    let count: Int
+    let current: Int
+    var onPhoto = false
+
+    var body: some View {
+        HStack(spacing: 5) {
+            ForEach(0..<count, id: \.self) { i in
+                Capsule()
+                    .fill(i == current ? (onPhoto ? Color.white : Palette.ink) : (onPhoto ? Color.white.opacity(0.4) : Palette.ink.opacity(0.18)))
+                    .frame(width: i == current ? 18 : 6, height: 6)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Older years: a mosaic with a mix of tile sizes.
+struct MosaicView: View {
+    let group: YearGroup
+    let open: (MemoryItem) -> Void
+    @Environment(AppModel.self) private var model
+
+    private let gap: CGFloat = 5
+
+    /// Space above the grid: the year label and the summary line.
+    private let topSpace: CGFloat = 150 + 30 + 12
+    private let bottomSpace: CGFloat = 30
+
+    var body: some View {
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 12) {
+                    HStack {
+                        Text(summary)
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .foregroundStyle(Palette.muted)
+                        Spacer()
+                    }
+                    .frame(height: 30)
+                    .padding(.horizontal, 6)
+                    grid(width: geo.size.width - 16,
+                         fillHeight: geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom - topSpace - bottomSpace)
+                }
+                .padding(.horizontal, 8)
+                .padding(.top, 150)
+                .padding(.bottom, bottomSpace)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(Palette.paper.ignoresSafeArea())
+    }
+
+    private var summary: String {
+        let photos = group.photoCount, videos = group.videoCount
+        var parts: [String] = []
+        if photos > 0 { parts.append(photos == 1 ? String(localized: "1 photo") : String(localized: "\(photos) photos")) }
+        if videos > 0 { parts.append(videos == 1 ? String(localized: "1 video") : String(localized: "\(videos) videos")) }
+        if let places = model.placeSummary?.byYear[group.yearsAgo], !places.isEmpty {
+            parts.append(PlaceSummary.list(places, max: 2))
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The rows of the grid. When they're shorter than the screen they all
+    /// grow taller in proportion, so the grid reaches the bottom.
+    private func grid(width: CGFloat, fillHeight: CGFloat) -> some View {
+        let cell = (width - gap * 2) / 3
+        let blocks = Self.layout(count: group.items.count)
+        let natural = blocks.map { $0.shape.units * cell }
+        let gaps = gap * CGFloat(max(blocks.count - 1, 0))
+        let total = natural.reduce(0, +)
+        let scale = total > 0 && total + gaps < fillHeight ? (fillHeight - gaps) / total : 1
+        return VStack(spacing: gap) {
+            ForEach(Array(blocks.enumerated()), id: \.element) { index, block in
+                row(block, cell: cell, height: natural[index] * scale)
+            }
+        }
+    }
+
+    /// A row of the grid: which items, in which shape.
+    struct Block: Hashable {
+        enum Shape {
+            case bigLeft, bigRight, three, wideLeft, wideRight, two, one
+
+            /// Natural height, in cells (a third of the width).
+            var units: CGFloat {
+                switch self {
+                case .bigLeft, .bigRight: 2
+                case .three, .wideLeft, .wideRight: 1
+                case .two: 1.25
+                case .one: 1.6
+                }
+            }
+
+            var size: Int {
+                switch self {
+                case .bigLeft, .bigRight, .three: 3
+                case .wideLeft, .wideRight, .two: 2
+                case .one: 1
+                }
+            }
+        }
+        let shape: Shape
+        let start: Int
+    }
+
+    static func layout(count: Int) -> [Block] {
+        // Small years get a layout made to fill one screen.
+        let small: [Int: [Block.Shape]] = [
+            1: [.one],
+            2: [.one, .one],
+            3: [.one, .two],
+            4: [.two, .two],
+            5: [.bigLeft, .two],
+            6: [.bigLeft, .three],
+            7: [.bigLeft, .two, .two],
+        ]
+        let shapes: [Block.Shape]
+        if let fixed = small[count] {
+            shapes = fixed
+        } else {
+            let cycle: [Block.Shape] = [.bigLeft, .three, .wideRight, .three, .bigRight, .wideLeft]
+            var list: [Block.Shape] = []
+            var used = 0, step = 0
+            while used < count {
+                var shape = cycle[step % cycle.count]
+                let left = count - used
+                if left < shape.size { shape = left == 2 ? .two : (left == 1 ? .one : .three) }
+                list.append(shape)
+                used += shape.size
+                step += 1
+            }
+            shapes = list
+        }
+        var blocks: [Block] = []
+        var start = 0
+        for shape in shapes {
+            blocks.append(Block(shape: shape, start: start))
+            start += shape.size
+        }
+        return blocks
+    }
+
+    @ViewBuilder
+    private func row(_ block: Block, cell: CGFloat, height: CGFloat) -> some View {
+        let s = block.start
+        let wide = cell * 2 + gap
+        let full = cell * 3 + gap * 2
+        let half = (full - gap) / 2
+        let stacked = (height - gap) / 2
+        switch block.shape {
+        case .bigLeft:
+            HStack(spacing: gap) {
+                tile(s, width: wide, height: height)
+                VStack(spacing: gap) { tile(s + 1, width: cell, height: stacked); tile(s + 2, width: cell, height: stacked) }
+            }
+        case .bigRight:
+            HStack(spacing: gap) {
+                VStack(spacing: gap) { tile(s, width: cell, height: stacked); tile(s + 1, width: cell, height: stacked) }
+                tile(s + 2, width: wide, height: height)
+            }
+        case .three:
+            HStack(spacing: gap) { ForEach(0..<3, id: \.self) { tile(s + $0, width: cell, height: height) } }
+        case .wideLeft:
+            HStack(spacing: gap) { tile(s, width: wide, height: height); tile(s + 1, width: cell, height: height) }
+        case .wideRight:
+            HStack(spacing: gap) { tile(s, width: cell, height: height); tile(s + 1, width: wide, height: height) }
+        case .two:
+            HStack(spacing: gap) { tile(s, width: half, height: height); tile(s + 1, width: half, height: height) }
+        case .one:
+            tile(s, width: full, height: height)
+        }
+    }
+
+    @ViewBuilder
+    private func tile(_ index: Int, width: CGFloat, height: CGFloat) -> some View {
+        if group.items.indices.contains(index) {
+            let item = group.items[index]
+            Button { open(item) } label: {
+                AssetThumbnail(asset: item.asset, size: CGSize(width: width, height: height))
+                    .frame(width: width, height: height)
+                    .clipped()
+                    .overlay(alignment: .bottomTrailing) {
+                        if item.kind == .video {
+                            PhotoPill(text: durationText(item.duration), systemImage: "play.fill").padding(6)
+                        } else if item.similarCount > 0 {
+                            PhotoPill(text: "+\(item.similarCount)", systemImage: "square.stack").padding(6)
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        if model.isFavourite(item) {
+                            Image(systemName: "heart.fill")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(Color(hex: 0xFF3B6B))
+                                .shadow(color: .black.opacity(0.3), radius: 2)
+                                .padding(7)
+                        }
+                    }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.kind == .video ? "Video, \(durationText(item.duration))" : "Photo")
+        } else {
+            Color.clear.frame(width: width, height: height)
+        }
+    }
+}
+

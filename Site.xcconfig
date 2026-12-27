@@ -1,0 +1,7 @@
+// Yearsago build settings.
+//
+//   YA_TEAM    the Apple developer team ID that signs the app
+//   YA_APP_ID  the app's bundle ID; the widget is <app ID>.widget and the
+//              shared app group is group.<app ID>
+YA_TEAM = D3S5M885YQ
+YA_APP_ID = org.yearsago.app

@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+
+const sections = [
+	{ img: '/img/last-year.jpg', alt: 'A dog in the snow, one year ago', t: 'Last year, one photo at a time',
+	  d: ['Swipe through what you took on this day last year, then keep swiping through every year before it.', 'Videos play on their own, without sound until you turn it on.'] },
+	{ img: '/img/grid.jpg', alt: 'A grid of photos from seven years ago', t: 'Each earlier year as a grid',
+	  d: ['See a whole day at once and tap a photo to see it full screen.', 'Screenshots and receipts are left out, and a burst of near-identical shots shows as one.'] },
+	{ img: '/img/then-now.jpg', alt: 'Then & Now: an old photo next to a new one', t: 'Then & Now',
+	  d: ['Take the same photo again today.', 'Put the two side by side, one above the other, or make a short video that wipes from then to now.'] },
+	{ img: '/img/places.jpg', alt: 'A map of the places from this day', t: 'Where you were',
+	  d: ['A map of the places from this day across the years.', 'Each photo shows where it was taken.'] },
+];
+const more = [
+	'Share a photo, or a card saying how many years ago it was, with your own note and the place.',
+	'Favourites get the heart in Apple Photos too.',
+	'A reminder only on days that have photos, and widgets for the Home Screen and Lock Screen.',
+	'A slideshow of the day, also on your TV with AirPlay.',
+	'In English, Dutch, German, French and Spanish, in light and dark mode.',
+	'Open source: the code is on GitHub under the MIT licence.',
+];
+---
+<Base>
+	<section class="hero">
+		<div class="copy">
+			<h1>Your photos from this day, <span>years ago</span>.</h1>
+			<p class="lead">YearsAgo shows the photos from your own Apple Photos library that you took on this day in earlier years, one year at a time. Free, no account, no ads, and your photos never leave your iPhone.</p>
+			<p class="availability">Coming soon to the App Store. Beta testing now on TestFlight, for iPhone with iOS 26.</p>
+		</div>
+		<div class="phones">
+			<img class="phone back" src="/img/grid.jpg" alt="" width="603" height="1311" />
+			<img class="phone front" src="/img/today.jpg" alt="The YearsAgo start screen" width="603" height="1311" />
+		</div>
+	</section>
+
+	{sections.map((sec, i) => (
+		<section class={i % 2 ? 'row flip' : 'row'}>
+			<img src={sec.img} alt={sec.alt} width="603" height="1311" loading={i ? 'lazy' : 'eager'} />
+			<div>
+				<h2>{sec.t}</h2>
+				{sec.d.map((p) => <p>{p}</p>)}
+			</div>
+		</section>
+	))}
+
+	<section class="more">
+		<h2>Also</h2>
+		<ul>{more.map((m) => <li>{m}</li>)}</ul>
+	</section>
+
+	<section class="private" id="privacy">
+		<h2>Private</h2>
+		<p>Your photos never leave your iPhone. No account, no ads, no tracking.</p>
+		<p><a href="/privacy/">Privacy policy</a></p>
+	</section>
+</Base>
+
+<style>
+	.hero { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; padding: 40px 0 40px; }
+	.hero > * { min-width: 0; }
+	.hero h1 { font-size: clamp(36px, 6vw, 64px); margin: 0 0 18px; overflow-wrap: break-word; }
+	.hero h1 span { color: var(--y1); }
+	.lead { font-size: 20px; color: var(--muted); max-width: 34em; }
+	.availability { font-size: 16px; color: var(--muted); margin-top: 24px; }
+	.phones { position: relative; height: 560px; }
+	.phone { position: absolute; width: 250px; border-radius: 36px; box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.35); border: 6px solid #1b1b2f; }
+	.phone.front { left: 8%; top: 20px; z-index: 1; }
+	.phone.back { right: 4%; top: 0; transform: scale(0.92); }
+	h2 { font-size: 32px; margin: 0 0 12px; }
+	.row { display: grid; grid-template-columns: 280px 1fr; gap: 56px; align-items: center; padding: 40px 0; }
+	.row.flip { grid-template-columns: 1fr 280px; }
+	.row.flip img { order: 2; }
+	.row img { width: 280px; border-radius: 34px; box-shadow: 0 20px 40px -20px rgb(0 0 0 / 0.4); }
+	.row p { font-size: 19px; color: var(--muted); max-width: 30em; margin: 0 0 10px; }
+	.more { padding: 40px 0 10px; border-top: 1px solid var(--card); margin-top: 30px; }
+	.more ul { padding-left: 1.2em; margin: 0; }
+	.more li { font-size: 18px; color: var(--muted); margin: 8px 0; }
+	.private { padding: 40px 0; border-top: 1px solid var(--card); margin-top: 40px; }
+	.private p { font-size: 19px; margin: 0 0 10px; }
+	@media (max-width: 760px) {
+		.hero { grid-template-columns: 1fr; padding-top: 16px; }
+		.phones { height: 440px; max-width: 380px; margin: 0 auto; width: 100%; }
+		.phone { width: 190px; border-radius: 28px; }
+		.lead { font-size: 18px; }
+		.row, .row.flip { grid-template-columns: 1fr; gap: 20px; }
+		.row.flip img { order: 0; }
+		.row img { width: 220px; margin: 0 auto; }
+	}
+</style>
