@@ -1,0 +1,75 @@
+import XCTest
+
+/// Screenshots for yearsago.org of things a link can't open: the share card
+/// and the widget on the Home Screen. Runs only when asked for:
+///   TEST_RUNNER_YA_WEB_SHOTS=1 xcodebuild test ... -only-testing:YearsagoUITests/WebsiteShots
+@MainActor
+final class WebsiteShots: XCTestCase {
+    override func setUp() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["YA_WEB_SHOTS"] != nil, "website screenshots only")
+        continueAfterFailure = false
+    }
+
+    private func keep(_ name: String, _ screenshot: XCUIScreenshot) {
+        let shot = XCTAttachment(screenshot: screenshot)
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testShareCard() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB",
+                               "-YADate", "2026-12-27", "-YALink", "yearsago://year/1/0"]
+        app.launch()
+        let share = app.buttons["Share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 20))
+        share.tap()
+        app.buttons["Share as a card"].firstMatch.tap()
+        let field = app.textFields["Message"].firstMatch.exists ? app.textFields["Message"].firstMatch : app.textViews["Message"].firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.tap()
+        field.typeText("First snow of the year!\n")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        keep("share-card", app.screenshot())
+    }
+
+    func testWidgetOnHomeScreen() {
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCUIDevice.shared.press(.home)
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        // Edit mode: long press an empty spot, then Edit > Add Widget.
+        let search = springboard.searchFields.firstMatch
+        for _ in 0..<4 where !search.exists {
+            springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).press(forDuration: 2)
+            let edit = springboard.buttons["Edit"].firstMatch
+            if edit.waitForExistence(timeout: 3) { edit.tap() }
+            let add = springboard.buttons["Add Widget"].firstMatch
+            if add.waitForExistence(timeout: 3) { add.tap() }
+            _ = search.waitForExistence(timeout: 3)
+        }
+        keep("gallery", springboard.screenshot())
+        XCTAssertTrue(search.waitForExistence(timeout: 5), "widget gallery search")
+        search.tap()
+        search.typeText("YearsAgo")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        keep("search", springboard.screenshot())
+        let result = springboard.cells.containing(NSPredicate(format: "label CONTAINS[c] 'YearsAgo'")).firstMatch
+        let resultOther = springboard.descendants(matching: .any).matching(NSPredicate(format: "label ==[c] 'YearsAgo'")).element(boundBy: 0)
+        if result.waitForExistence(timeout: 3) { result.tap() } else { resultOther.tap() }
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        // The medium size is the second page.
+        springboard.swipeLeft()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        keep("sizes", springboard.screenshot())
+        // Its label starts with a space (" Add Widget").
+        let addWidget = springboard.buttons.matching(NSPredicate(format: "label ENDSWITH 'Add Widget' AND label BEGINSWITH ' '")).firstMatch
+        XCTAssertTrue(addWidget.waitForExistence(timeout: 5))
+        addWidget.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        let done = springboard.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 3) { done.tap() }
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        keep("home-widget", springboard.screenshot())
+    }
+}

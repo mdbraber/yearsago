@@ -7,6 +7,8 @@ import lastYear from '../assets/last-year.jpg';
 import grid from '../assets/grid.jpg';
 import thenNow from '../assets/then-now.jpg';
 import places from '../assets/places.jpg';
+import widget from '../assets/widget.jpg';
+import shareCard from '../assets/share-card.jpg';
 
 const blocks = [
 	{
@@ -35,11 +37,22 @@ const blocks = [
 		front: { img: thenNow, alt: 'Then & Now: an old photo next to a new one' },
 		back: { img: places, alt: 'A map of the places from this day' },
 	},
+	{
+		parts: [
+			{ t: 'On your Home Screen', d: [
+				'A widget shows a photo from this day in an earlier year and how many memories are waiting, also on the Lock Screen.',
+				'A reminder comes only on days that have photos.',
+			] },
+			{ t: 'Share a memory', d: [
+				'Send a photo as it is, or as a card that says how many years ago it was, with your own message and the place.',
+			] },
+		],
+		front: { img: shareCard, alt: 'A share card: 1 year ago, with a message and the place' },
+		back: { img: widget, alt: 'The YearsAgo widget on the Home Screen' },
+	},
 ];
 const more = [
-	'Share a photo, or a card saying how many years ago it was, with your own note and the place.',
 	'Favourites get the heart in Apple Photos too.',
-	'A reminder only on days that have photos, and widgets for the Home Screen and Lock Screen.',
 	'A slideshow of the day, also on your TV with AirPlay.',
 	'In English, Dutch, German, French and Spanish, in light and dark mode.',
 ];
