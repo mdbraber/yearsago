@@ -57,6 +57,17 @@ struct DayMemories: Hashable {
     var years: [YearGroup]
 
     var count: Int { years.reduce(0) { $0 + $1.items.count } }
+
+    /// The photos on the start screen's stack: one per year for the first
+    /// three years, a favourite if there is one, else the first photo.
+    func highlights(isFavourite: (MemoryItem) -> Bool) -> [MemoryItem] {
+        let picks = years.compactMap { group in
+            group.items.first { isFavourite($0) && $0.kind != .video }
+                ?? group.items.first { $0.kind != .video }
+                ?? group.items.first
+        }
+        return Array(picks.prefix(3))
+    }
     func group(yearsAgo: Int) -> YearGroup? { years.first { $0.yearsAgo == yearsAgo } }
 }
 

@@ -102,11 +102,25 @@ final class AppModel {
             dayCache.store(day: day.dayKey, signature: signature, kept: kept)
         }
         if Task.isCancelled { return }
-        memories = DayMemories(date: day, isWeekFallback: fallback, years: groups)
+        let loaded = DayMemories(date: day, isWeekFallback: fallback, years: groups)
+        // Load the start screen's photos before showing the day, so they
+        // don't appear grey after the loading spinner.
+        await withTaskGroup(of: Void.self) { group in
+            for item in loaded.highlights(isFavourite: { $0.asset.isFavorite }) {
+                let asset = Unchecked(item.asset)
+                group.addTask { [asset] in await Self.preloadPolaroid(asset) }
+            }
+        }
+        if Task.isCancelled { return }
+        memories = loaded
         favouriteOverrides = [:]
         placeSummary = nil
         Task { await loadPlaces(for: groups) }
         if isToday { BackgroundRefresh.updateWidgetAndNotifications(model: self) }
+    }
+
+    private static func preloadPolaroid(_ asset: Unchecked<PHAsset>) async {
+        _ = await ImageLoader.thumbnail(for: asset.value, size: AssetThumbnail.pixels(Polaroid.thumbnailSize))
     }
 
     /// Names the places in the memories: one lookup per ~10 km area.

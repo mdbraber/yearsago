@@ -71,43 +71,20 @@ struct YearsPagerView: View {
         let pages = Self.pages(for: model.memories)
         let years = model.memories?.years ?? []
         ZStack(alignment: .top) {
-            let current = pages.firstIndex { $0.id == selection } ?? 0
             // The system page view: it always lands on a whole page, also on
             // slower iPhones, and opens straight on the page to start with.
-            GeometryReader { geo in
-            TabView(selection: $selection) {
-                ForEach(Array(pages.enumerated()), id: \.element.id) { offset, page in
-                    // Only pages near the one on screen load photos; each page
-                    // keeps its kind of view, so nothing changes while sliding.
-                    let near = abs(offset - current) <= 2
-                    Group {
-                        switch page {
-                        case .photo(let item, _, _):
-                            MediaPage(item: item, isActive: selection == page.id, isNear: near) {
-                                advance(from: page, in: pages)
-                            }
-                        case .year(let group):
-                            if near {
-                                YearPage(group: group, isVisible: selection == page.id,
-                                         showingFeed: feedBinding(for: group), currentID: $feedItemID)
-                            } else {
-                                Palette.paper
-                            }
+            Pager(ids: pages.map(\.id), selection: $selection) { id, offset in
+                if let page = pages.first(where: { $0.id == id }) {
+                    switch page {
+                    case .photo(let item, _, _):
+                        MediaPage(item: item, isActive: selection == page.id) {
+                            advance(from: page, in: pages)
                         }
+                    case .year(let group):
+                        YearPage(group: group, isVisible: selection == page.id,
+                                 showingFeed: feedBinding(for: group), currentID: $feedItemID)
                     }
-                    // The measured full-screen size: left to itself, the page
-                    // view leaves a black strip along the top.
-                    .frame(width: geo.size.width, height: geo.size.height)
-                    .ignoresSafeArea()
-                    .tag(page.id)
                 }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .frame(width: geo.size.width, height: geo.size.height)
-            // Built while the screen slides in, the page view keeps its first
-            // (too small) layout; rebuild it once the full size is known.
-            .id(geo.size)
-            .ignoresSafeArea()
             }
             .ignoresSafeArea()
 
@@ -316,28 +293,14 @@ struct YearPhotoPager: View {
 
     var body: some View {
         let current = items.firstIndex { $0.item.id == selection } ?? 0
-        // The system page view: it always finishes on a whole photo, and a tap
-        // while the photos slide stops them instead of reaching the photo.
-        GeometryReader { geo in
-        TabView(selection: $selection) {
-            ForEach(Array(items.enumerated()), id: \.element.item.id) { offset, entry in
-                // The same view for every page (only loading when near), so
-                // pages don't change kind while they slide.
-                MediaPage(item: entry.item, isActive: selection == entry.item.id,
-                          isNear: abs(offset - current) <= 2, onTap: close) {
-                    if items.indices.contains(offset + 1) {
-                        withAnimation(.smooth) { selection = items[offset + 1].item.id }
-                    }
+        Pager(ids: items.map(\.item.id), selection: $selection) { id, offset in
+            MediaPage(item: items[offset].item, isActive: selection == id, onTap: close) {
+                if items.indices.contains(offset + 1) {
+                    withAnimation(.easeOut(duration: 0.25)) { selection = items[offset + 1].item.id }
                 }
-                .frame(width: geo.size.width, height: geo.size.height)
-                .ignoresSafeArea()
-                .tag(entry.item.id)
             }
         }
-        .tabViewStyle(.page(indexDisplayMode: .never))
-        .frame(width: geo.size.width, height: geo.size.height)
         .ignoresSafeArea()
-        }
         .overlay {
             if items.indices.contains(current) {
                 let entry = items[current]

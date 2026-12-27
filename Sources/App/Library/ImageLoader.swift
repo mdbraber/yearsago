@@ -13,6 +13,27 @@ nonisolated enum ImageLoader {
         await image.value.byPreparingForDisplay() ?? image.value
     }
 
+    nonisolated(unsafe) private static let thumbnailCache = NSCache<NSString, UIImage>()
+
+    private static func thumbnailKey(_ asset: PHAsset, _ size: CGSize) -> NSString {
+        "\(asset.localIdentifier)@\(Int(size.width))x\(Int(size.height))" as NSString
+    }
+
+    /// A thumbnail loaded before, if it's still in memory.
+    static func cachedThumbnail(for asset: PHAsset, size: CGSize) -> UIImage? {
+        thumbnailCache.object(forKey: thumbnailKey(asset, size))
+    }
+
+    /// A thumbnail, decoded and kept in memory so it shows at once next time.
+    static func thumbnail(for asset: PHAsset, size: CGSize) async -> UIImage? {
+        let key = thumbnailKey(asset, size)
+        if let cached = thumbnailCache.object(forKey: key) { return cached }
+        guard let loaded = await image(for: asset, size: size) else { return nil }
+        let ready = await prepared(Unchecked(loaded))
+        thumbnailCache.setObject(ready, forKey: key)
+        return ready
+    }
+
     nonisolated(unsafe) private static let backdropCache = NSCache<NSString, UIImage>()
     nonisolated(unsafe) private static let ciContext = CIContext(options: [.cacheIntermediates: false])
 

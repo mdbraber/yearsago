@@ -169,6 +169,17 @@ struct AssetThumbnail: View {
     var size = CGSize(width: 400, height: 400)
     @State private var image: UIImage?
 
+    init(asset: PHAsset, size: CGSize = CGSize(width: 400, height: 400)) {
+        self.asset = asset
+        self.size = size
+        // Shown at once when it was loaded before (no grey flash).
+        _image = State(initialValue: ImageLoader.cachedThumbnail(for: asset, size: Self.pixels(size)))
+    }
+
+    static func pixels(_ size: CGSize) -> CGSize {
+        CGSize(width: size.width * UIScreen.main.scale, height: size.height * UIScreen.main.scale)
+    }
+
     var body: some View {
         Color.gray.opacity(0.15)
             .overlay {
@@ -179,9 +190,8 @@ struct AssetThumbnail: View {
             }
             .clipped()
             .task(id: asset.localIdentifier) {
-                let scale = UIScreen.main.scale
-                guard let loaded = await ImageLoader.image(for: asset, size: CGSize(width: size.width * scale, height: size.height * scale)) else { return }
-                let ready = await ImageLoader.prepared(Unchecked(loaded))
+                guard image == nil else { return }
+                guard let ready = await ImageLoader.thumbnail(for: asset, size: Self.pixels(size)) else { return }
                 withAnimation(.easeOut(duration: 0.2)) { image = ready }
             }
     }

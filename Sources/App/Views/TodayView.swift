@@ -67,7 +67,7 @@ struct TodayView: View {
                 Button {
                     model.path.append(.years(startYearsAgo: start))
                 } label: {
-                    PolaroidStack(items: highlights(memories), shuffle: 0)
+                    PolaroidStack(items: memories.highlights(isFavourite: model.isFavourite), shuffle: 0)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -149,16 +149,6 @@ struct TodayView: View {
         }
         .padding(.bottom, 14)
         .animation(.easeOut(duration: 0.2), value: model.placeSummary)
-    }
-
-    /// One photo from each of the first three years.
-    private func highlights(_ memories: DayMemories) -> [MemoryItem] {
-        let picks = memories.years.compactMap { group in
-            group.items.first { model.isFavourite($0) && $0.kind != .video }
-                ?? group.items.first { $0.kind != .video }
-                ?? group.items.first
-        }
-        return Array(picks.prefix(3))
     }
 
     private var emptyState: some View {
@@ -249,9 +239,10 @@ struct PolaroidStack: View {
 
 struct Polaroid: View {
     let item: MemoryItem
+    static let thumbnailSize = CGSize(width: 170, height: 190)
 
     var body: some View {
-        AssetThumbnail(asset: item.asset, size: CGSize(width: 170, height: 190))
+        AssetThumbnail(asset: item.asset, size: Self.thumbnailSize)
             .frame(width: 160, height: 180)
             .clipShape(RoundedRectangle(cornerRadius: 3))
             .padding(9)
