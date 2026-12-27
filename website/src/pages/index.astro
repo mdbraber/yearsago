@@ -1,14 +1,21 @@
 ---
 import Base from '../layouts/Base.astro';
+// Imported, so the built files get names that change with their content
+// (no stale screenshots from browser caches).
+import today from '../assets/today.jpg';
+import lastYear from '../assets/last-year.jpg';
+import grid from '../assets/grid.jpg';
+import thenNow from '../assets/then-now.jpg';
+import places from '../assets/places.jpg';
 
 const sections = [
-	{ img: '/img/last-year.jpg', alt: 'A dog in the snow, one year ago', t: 'Last year, one photo at a time',
+	{ img: lastYear.src, alt: 'A dog in the snow, one year ago', t: 'Last year, one photo at a time',
 	  d: ['Swipe through what you took on this day last year, then keep swiping through every year before it.', 'Videos play on their own, without sound until you turn it on.'] },
-	{ img: '/img/grid.jpg', alt: 'A grid of photos from seven years ago', t: 'Each earlier year as a grid',
+	{ img: grid.src, alt: 'A grid of photos from seven years ago', t: 'Each earlier year as a grid',
 	  d: ['See a whole day at once and tap a photo to see it full screen.', 'Screenshots and receipts are left out, and a burst of near-identical shots shows as one.'] },
-	{ img: '/img/then-now.jpg', alt: 'Then & Now: an old photo next to a new one', t: 'Then & Now',
+	{ img: thenNow.src, alt: 'Then & Now: an old photo next to a new one', t: 'Then & Now',
 	  d: ['Take the same photo again today.', 'Put the two side by side, one above the other, or make a short video that wipes from then to now.'] },
-	{ img: '/img/places.jpg', alt: 'A map of the places from this day', t: 'Where you were',
+	{ img: places.src, alt: 'A map of the places from this day', t: 'Where you were',
 	  d: ['A map of the places from this day across the years.', 'Each photo shows where it was taken.'] },
 ];
 const more = [
@@ -28,8 +35,8 @@ const more = [
 			<p class="availability">Coming soon to the App Store. Beta testing now on TestFlight, for iPhone with iOS 26.</p>
 		</div>
 		<div class="phones">
-			<img class="phone back" src="/img/grid.jpg" alt="" width="603" height="1311" />
-			<img class="phone front" src="/img/today.jpg" alt="The YearsAgo start screen" width="603" height="1311" />
+			<img class="phone back" src={grid.src} alt="" width="603" height="1311" />
+			<img class="phone front" src={today.src} alt="The YearsAgo start screen" width="603" height="1311" />
 		</div>
 	</section>
 
