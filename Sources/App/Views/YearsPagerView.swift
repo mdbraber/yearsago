@@ -228,6 +228,8 @@ struct YearHeader<MenuContent: View>: View {
 /// not by time.) Without it, Photos opens where it was.
 enum PhotosLink {
     static let shortcutName = "Open in Photos"
+    /// The shortcut, shared from iCloud: opens in Shortcuts with "Add Shortcut".
+    static let shortcutLink = URL(string: "https://www.icloud.com/shortcuts/dba9eb36ef5b432d80022d1b1968ec98")!
 
     static func url(for item: MemoryItem, viaShortcut: Bool) -> URL {
         guard viaShortcut else { return URL(string: "photos-redirect://")! }

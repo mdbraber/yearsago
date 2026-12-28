@@ -66,6 +66,7 @@ struct SettingsView: View {
 
             Section {
                 Toggle("Open photos with a shortcut", isOn: $settings.openWithShortcut)
+                Link("Get the shortcut", destination: PhotosLink.shortcutLink)
             } header: {
                 Text("Open Photos")
             } footer: {
