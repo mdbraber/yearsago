@@ -4377,6 +4377,34 @@
         }
       }
     },
+    "Today and years ago" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute und vor Jahren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy y hace años"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui et il y a x ans"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vandaag en jaren geleden"
+          }
+        }
+      }
+    },
     "Turns Live Photos on or off" : {
       "localizations" : {
         "de" : {

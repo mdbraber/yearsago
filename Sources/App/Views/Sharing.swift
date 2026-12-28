@@ -94,12 +94,13 @@ func renderPNG<V: View>(_ view: V, size: CGSize, name: String) throws -> URL {
 
 /// What the heading on the share card says.
 enum CardHeading: String, CaseIterable, Identifiable {
-    case dateAndYearsAgo, date, yearsAgo, none
+    case dateAndYearsAgo, todayAndYearsAgo, date, yearsAgo, none
     var id: Self { self }
 
     var title: LocalizedStringKey {
         switch self {
         case .dateAndYearsAgo: "Date and years ago"
+        case .todayAndYearsAgo: "Today and years ago"
         case .date: "Date"
         case .yearsAgo: "Years ago"
         case .none: "No heading"
@@ -184,15 +185,15 @@ struct StoryCard: View {
         }
     }
 
-    /// "28 December 2016" over "(10 years ago)", or one of them.
+    /// "28 December 2016" (or "Today") over "10 years ago", or one of them.
     private var headingBox: some View {
         let dateText = date.formatted(.dateTime.day().month(.wide).year())
         return VStack(spacing: 6) {
             switch heading {
-            case .dateAndYearsAgo:
-                Text(verbatim: dateText)
+            case .dateAndYearsAgo, .todayAndYearsAgo:
+                Text(verbatim: heading == .todayAndYearsAgo ? String(localized: "Today") : dateText)
                     .font(.system(size: 72, weight: .black, design: .rounded))
-                Text(verbatim: "(\(yearsAgoText(yearsAgo)))")
+                Text(verbatim: yearsAgoText(yearsAgo))
                     .font(.system(size: 44, weight: .heavy, design: .rounded))
                     .opacity(0.92)
             case .date:
