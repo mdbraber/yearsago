@@ -92,6 +92,21 @@ func renderPNG<V: View>(_ view: V, size: CGSize, name: String) throws -> URL {
     return url
 }
 
+/// What the heading on the share card says.
+enum CardHeading: String, CaseIterable, Identifiable {
+    case dateAndYearsAgo, date, yearsAgo, none
+    var id: Self { self }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .dateAndYearsAgo: "Date and years ago"
+        case .date: "Date"
+        case .yearsAgo: "Years ago"
+        case .none: "No heading"
+        }
+    }
+}
+
 /// Where the personal message goes on the share card.
 enum MessagePlacement: String, CaseIterable, Identifiable {
     case top, onPhoto, belowPhoto
@@ -115,6 +130,7 @@ struct StoryCard: View {
     let place: String?
     var note: String = ""
     var notePlacement: MessagePlacement = .top
+    var heading: CardHeading = .dateAndYearsAgo
     var showFooter = true
 
     private var trimmedNote: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -127,15 +143,7 @@ struct StoryCard: View {
                 .blur(radius: 60).overlay(Color.black.opacity(0.2))
                 .frame(width: 1080, height: 1920).clipped()
             VStack(spacing: noteTakesRoom ? 54 : 70) {
-                // "1 year ago (2025)"
-                Text(verbatim: "\(yearsAgoText(yearsAgo)) (\(Calendar.current.component(.year, from: date)))")
-                    .font(.system(size: 72, weight: .black, design: .rounded))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                .foregroundStyle(Palette.onYear)
-                .padding(.horizontal, 60).padding(.vertical, 30)
-                .background(Palette.fill(yearsAgo: yearsAgo), in: RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 50, style: .continuous))
-                .background(RoundedRectangle(cornerRadius: 50, style: .continuous).fill(.black.opacity(0.2)).offset(y: 14))
+                if heading != .none { headingBox }
 
                 if !trimmedNote.isEmpty, notePlacement == .top { noteText }
 
@@ -176,6 +184,34 @@ struct StoryCard: View {
         }
     }
 
+    /// "28 December 2016" over "(10 years ago)", or one of them.
+    private var headingBox: some View {
+        let dateText = date.formatted(.dateTime.day().month(.wide).year())
+        return VStack(spacing: 6) {
+            switch heading {
+            case .dateAndYearsAgo:
+                Text(verbatim: dateText)
+                    .font(.system(size: 72, weight: .black, design: .rounded))
+                Text(verbatim: "(\(yearsAgoText(yearsAgo)))")
+                    .font(.system(size: 44, weight: .heavy, design: .rounded))
+                    .opacity(0.92)
+            case .date:
+                Text(verbatim: dateText)
+                    .font(.system(size: 72, weight: .black, design: .rounded))
+            case .yearsAgo, .none:
+                Text(verbatim: yearsAgoText(yearsAgo))
+                    .font(.system(size: 72, weight: .black, design: .rounded))
+            }
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .foregroundStyle(Palette.onYear)
+        .padding(.horizontal, 60).padding(.vertical, 30)
+        .background(Palette.fill(yearsAgo: yearsAgo), in: RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 50, style: .continuous))
+        .background(RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 50, style: .continuous).fill(.black.opacity(0.2)).offset(y: 14))
+        .frame(maxWidth: 960)
+    }
+
     private var noteText: some View {
         Text(trimmedNote)
             .font(.system(size: 46, weight: .heavy, design: .rounded))
@@ -214,6 +250,7 @@ struct CardPreviewSheet: View {
     @AppStorage("cardShowsFooter") private var showFooter = true
     @AppStorage("cardShowsPlace") private var showPlace = true
     @AppStorage("cardMessagePlacement") private var notePlacement = MessagePlacement.top
+    @AppStorage("cardHeading") private var heading = CardHeading.dateAndYearsAgo
     @State private var note = ""
     @State private var shareItems: ShareItems?
     @State private var saved = false
@@ -221,7 +258,7 @@ struct CardPreviewSheet: View {
 
     private var card: StoryCard {
         StoryCard(image: preview.image, yearsAgo: preview.yearsAgo, date: preview.date,
-                  place: showPlace ? preview.place : nil, note: note, notePlacement: notePlacement, showFooter: showFooter)
+                  place: showPlace ? preview.place : nil, note: note, notePlacement: notePlacement, heading: heading, showFooter: showFooter)
     }
 
     var body: some View {
@@ -239,6 +276,7 @@ struct CardPreviewSheet: View {
                         .animation(.snappy, value: showFooter)
                         .animation(.snappy, value: showPlace)
                         .animation(.snappy, value: notePlacement)
+                        .animation(.snappy, value: heading)
                 }
                 .onTapGesture { writing = false }
 
@@ -255,6 +293,12 @@ struct CardPreviewSheet: View {
                         }
                     // What else goes on the card.
                     Menu {
+                        Picker(selection: $heading) {
+                            ForEach(CardHeading.allCases) { Text($0.title).tag($0) }
+                        } label: {
+                            Label("Heading", systemImage: "textformat.size")
+                        }
+                        .pickerStyle(.menu)
                         if preview.place != nil {
                             Toggle(isOn: $showPlace) { Label("Location", systemImage: "mappin") }
                         }
@@ -321,6 +365,7 @@ struct CardPreviewSheet: View {
             .onChange(of: showFooter) { saved = false }
             .onChange(of: showPlace) { saved = false }
             .onChange(of: notePlacement) { saved = false }
+            .onChange(of: heading) { saved = false }
         }
     }
 }

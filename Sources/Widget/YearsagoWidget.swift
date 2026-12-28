@@ -62,7 +62,7 @@ struct Entry: TimelineEntry {
     let day: WidgetDay?
     /// True when the app hasn't prepared this day (it hasn't run for a while).
     let stale: Bool
-    /// Which of the day's photos to show; changes every hour.
+    /// Which of the day's photos to show; changes every 15 minutes.
     var photoIndex = 0
     /// The next day with memories, for days without.
     var next: WidgetDay?
@@ -75,8 +75,10 @@ struct Entry: TimelineEntry {
 }
 
 struct Provider: AppIntentTimelineProvider {
-    /// How long each photo stays before the next one.
-    static let rotation: TimeInterval = 3600
+    /// How long each photo stays before the next one: short, so a glance
+    /// at the phone usually shows another photo (iOS shows these planned
+    /// entries without waking the app; widgets can't react to unlocking).
+    static let rotation: TimeInterval = 15 * 60
 
     func placeholder(in context: Context) -> Entry {
         Entry(date: .now, day: WidgetDay(date: .now, count: 12, yearsAgo: [1, 3, 7]), stale: false)
@@ -91,15 +93,15 @@ struct Provider: AppIntentTimelineProvider {
         return entry
     }
 
-    /// An entry every hour for the next day and a half; the app refreshes
-    /// the data at least once a day.
+    /// An entry every 15 minutes for the next day; the app refreshes the
+    /// data at least once a day.
     func timeline(for configuration: WidgetSettingsIntent, in context: Context) async -> Timeline<Entry> {
         Palette.theme = .of(ThemeKind.stored)
-        let calendar = Calendar.current
         let now = Date.now
         var times: [Date] = [now]
-        var t = calendar.dateInterval(of: .hour, for: now)?.end ?? now.addingTimeInterval(Self.rotation)
-        let end = now.addingTimeInterval(36 * 3600)
+        // The next quarter of an hour.
+        var t = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / Self.rotation).rounded(.down) * Self.rotation + Self.rotation)
+        let end = now.addingTimeInterval(24 * 3600)
         while t < end {
             times.append(t)
             t = t.addingTimeInterval(Self.rotation)
@@ -335,7 +337,7 @@ struct WidgetView: View {
 
     private func tile(_ photo: WidgetPhoto) -> some View {
         Link(destination: entry.opensPhoto ? WidgetLink.photo(photo, day: dayDate) : Self.startScreen) {
-            ZStack(alignment: .bottomLeading) {
+            ZStack(alignment: .bottom) {
                 Color.clear
                 label(photo.yearsAgo).padding(8)
             }

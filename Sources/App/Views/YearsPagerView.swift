@@ -245,10 +245,12 @@ struct YearChooser: View {
                         .id(0)
                         ForEach(years) { group in
                             Button { choose(group) } label: {
-                                YearSticker(yearsAgo: group.yearsAgo, year: group.year)
+                                YearSticker(yearsAgo: group.yearsAgo, year: group.year,
+                                            subtitle: MosaicView.countsText(group))
                                     .overlay {
                                         if group.yearsAgo == current {
-                                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                            // Square in the outlined look, as the labels are.
+                                            RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 22, style: .continuous)
                                                 .strokeBorder(.white, lineWidth: 3)
                                                 .padding(-5)
                                         }
@@ -554,7 +556,9 @@ struct MosaicView: View {
     }
 
     /// "5 photos · 2 videos".
-    private var counts: String {
+    private var counts: String { Self.countsText(group) }
+
+    static func countsText(_ group: YearGroup) -> String {
         let photos = group.photoCount, videos = group.videoCount
         var parts: [String] = []
         if photos > 0 { parts.append(photos == 1 ? String(localized: "1 photo") : String(localized: "\(photos) photos")) }

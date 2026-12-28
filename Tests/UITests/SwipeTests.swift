@@ -178,7 +178,8 @@ final class SwipeTests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "year-chooser"; shot.lifetime = .keepAlways; add(shot)
         // Tap where it is on screen.
-        let eleven = app.buttons.matching(NSPredicate(format: "label CONTAINS '11 years ago'")).firstMatch
+        // The wheel shows the year and its photo count.
+        let eleven = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '2015'")).firstMatch
         eleven.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(app.buttons["Start screen"].waitForNonExistence(timeout: 3), "the list closes")
         XCTAssertTrue(onScreen("11 years ago"), "on the chosen year")

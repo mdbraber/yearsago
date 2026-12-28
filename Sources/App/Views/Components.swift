@@ -82,6 +82,8 @@ struct YearSticker: View {
     /// The year itself, big on the first line; "2 years ago" underneath.
     var year: Int?
     var progress: Double?
+    /// Instead of "2 years ago" under the year, e.g. "5 photos · 2 videos".
+    var subtitle: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -89,7 +91,7 @@ struct YearSticker: View {
                 .font(.system(size: 21, weight: .black, design: .rounded))
                 .lineLimit(1)
             if year != nil {
-                Text(yearsAgoText(yearsAgo))
+                Text(subtitle ?? yearsAgoText(yearsAgo))
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
