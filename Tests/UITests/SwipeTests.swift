@@ -134,6 +134,20 @@ final class SwipeTests: XCTestCase {
             placed.lifetime = .keepAlways
             add(placed)
         }
+
+        // Each look as the card's style.
+        for style in ["Sunset", "Midnight", "Bold outlines", "Same as the app"] {
+            app.buttons["Card options"].tap()
+            app.buttons["Style"].firstMatch.tap()
+            let choice = app.buttons[style].firstMatch
+            XCTAssertTrue(choice.waitForExistence(timeout: 3), "\(style) in the card styles")
+            choice.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            let styled = XCTAttachment(screenshot: app.screenshot())
+            styled.name = "style-\(style)"
+            styled.lifetime = .keepAlways
+            add(styled)
+        }
     }
 
     func testSwipingUpOnAPhotoGoesBackToTheGrid() {

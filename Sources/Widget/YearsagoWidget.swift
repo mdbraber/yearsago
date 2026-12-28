@@ -6,7 +6,7 @@ import WidgetKit
 enum WidgetTapAction: String, AppEnum {
     case photo, startScreen
 
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Tapping opens"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Tapping the photo opens"
     static let caseDisplayRepresentations: [WidgetTapAction: DisplayRepresentation] = [
         .photo: "The photo",
         .startScreen: "The start screen",
@@ -30,11 +30,14 @@ struct WidgetSettingsIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "On this day"
     static let description = IntentDescription("A photo from this day in an earlier year.")
 
-    @Parameter(title: "Tapping opens", default: .photo)
+    @Parameter(title: "Tapping the photo opens", default: .startScreen)
     var tapAction: WidgetTapAction
 
     @Parameter(title: "Label", default: .yearsAgo)
     var photoLabel: WidgetPhotoLabel
+
+    @Parameter(title: "Show place", default: false)
+    var showPlace: Bool
 }
 
 @main
@@ -72,6 +75,8 @@ struct Entry: TimelineEntry {
     var opensPhoto = true
     /// The label on a photo: "1 year ago", "2025" or none.
     var photoLabel: WidgetPhotoLabel = .yearsAgo
+    /// Where the photo was taken, under its label.
+    var showPlace = false
 }
 
 struct Provider: AppIntentTimelineProvider {
@@ -90,6 +95,7 @@ struct Provider: AppIntentTimelineProvider {
             ?? placeholder(in: context)
         entry.opensPhoto = configuration.tapAction == .photo
         entry.photoLabel = configuration.photoLabel
+        entry.showPlace = configuration.showPlace
         return entry
     }
 
@@ -114,6 +120,8 @@ struct Provider: AppIntentTimelineProvider {
                 ?? Entry(date: time, day: nil, stale: true)
             entry.opensPhoto = opensPhoto
             entry.photoLabel = configuration.photoLabel
+            entry.showPlace = configuration.showPlace
+        entry.showPlace = configuration.showPlace
             return entry
         }
         return Timeline(entries: entries, policy: .atEnd)
@@ -248,6 +256,7 @@ struct WidgetView: View {
             if let photo {
                 VStack(spacing: 4) {
                     label(photo.yearsAgo)
+                    place(photo)
                     if count == 0 {
                         Text("This week")
                             .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -268,7 +277,13 @@ struct WidgetView: View {
         HStack(spacing: 0) {
             ZStack(alignment: .bottom) {
                 Color.clear
-                if let photo { label(photo.yearsAgo).padding(10) }
+                if let photo {
+                    VStack(spacing: 4) {
+                        yearLink(photo) { label(photo.yearsAgo) }
+                        place(photo)
+                    }
+                    .padding(10)
+                }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { photoBackground(photo) }
@@ -335,15 +350,38 @@ struct WidgetView: View {
         .containerBackground(for: .widget) { Palette.paper }
     }
 
+    /// The photo opens what the settings say; its label opens its year.
     private func tile(_ photo: WidgetPhoto) -> some View {
-        Link(destination: entry.opensPhoto ? WidgetLink.photo(photo, day: dayDate) : Self.startScreen) {
-            ZStack(alignment: .bottom) {
+        ZStack(alignment: .bottom) {
+            Link(destination: entry.opensPhoto ? WidgetLink.photo(photo, day: dayDate) : Self.startScreen) {
                 Color.clear
-                label(photo.yearsAgo).padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background { photoBackground(photo) }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { photoBackground(photo) }
-            .clipShape(RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 12, style: .continuous))
+            VStack(spacing: 3) {
+                yearLink(photo) { label(photo.yearsAgo) }
+                place(photo)
+            }
+            .padding(8)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 12, style: .continuous))
+    }
+
+    /// The label opens the photo's year (medium and large widgets; the small
+    /// one has a single tap).
+    private func yearLink(_ photo: WidgetPhoto, @ViewBuilder _ content: () -> some View) -> some View {
+        Link(destination: WidgetLink.year(photo.yearsAgo, day: dayDate)) { content() }
+    }
+
+    /// "📍 Haarlem" under the label, if chosen and known.
+    @ViewBuilder
+    private func place(_ photo: WidgetPhoto) -> some View {
+        if entry.showPlace, let place = photo.place {
+            Label(place, systemImage: "mappin")
+                .font(.system(size: 11, weight: .heavy, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .shadow(color: .black.opacity(0.6), radius: 3)
         }
     }
 

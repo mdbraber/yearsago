@@ -27,6 +27,8 @@ nonisolated struct WidgetPhoto: Codable, Hashable, Sendable {
     /// The photo's identifier in the library, to open it from the widget.
     var id: String
     var yearsAgo: Int
+    /// Where it was taken ("Haarlem"), if known.
+    var place: String? = nil
 }
 
 /// Links the widget opens.

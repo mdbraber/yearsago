@@ -43,7 +43,7 @@ enum BackgroundRefresh {
         let today = Date.now.dayKey
         // A new key when the widget's data changes shape, so it is written
         // again right after an update instead of tomorrow.
-        let key = "lastWidgetRefresh2"
+        let key = "lastWidgetRefresh3"
         guard force || UserDefaults.standard.string(forKey: key) != today else { return }
         UserDefaults.standard.set(today, forKey: key)
         Task { await refresh(library: model.library, settings: model.settings) }
@@ -105,7 +105,9 @@ enum BackgroundRefresh {
                     try? jpeg.write(to: folder.appending(path: name), options: .atomic)
                     keep.insert(name)
                     let year = calendar.component(.year, from: asset.creationDate ?? day)
-                    photos.append(WidgetPhoto(file: name, id: asset.localIdentifier, yearsAgo: thisYear - year))
+                    var place: String?
+                    if let location = asset.location { place = await PlaceNames.cityName(at: location) }
+                    photos.append(WidgetPhoto(file: name, id: asset.localIdentifier, yearsAgo: thisYear - year, place: place))
                 }
                 if !photos.isEmpty { entry.photos = photos }
             }

@@ -132,6 +132,8 @@ struct StoryCard: View {
     var note: String = ""
     var notePlacement: MessagePlacement = .top
     var heading: CardHeading = .dateAndYearsAgo
+    /// The card's look: colours of the heading, background and outlines.
+    var theme: Theme = Palette.theme
     var showFooter = true
 
     private var trimmedNote: String { note.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -140,19 +142,17 @@ struct StoryCard: View {
 
     var body: some View {
         ZStack {
-            Image(uiImage: image).resizable().scaledToFill()
-                .blur(radius: 60).overlay(Color.black.opacity(0.2))
-                .frame(width: 1080, height: 1920).clipped()
+            background
             VStack(spacing: noteTakesRoom ? 54 : 70) {
                 if heading != .none { headingBox }
 
-                if !trimmedNote.isEmpty, notePlacement == .top { noteText }
+                if !trimmedNote.isEmpty, notePlacement == .top { noteText(color: textColor) }
 
                 Image(uiImage: image).resizable().scaledToFill()
                     .frame(width: 820, height: noteTakesRoom ? 860 : 980).clipped()
                     .overlay(alignment: .bottom) {
                         if !trimmedNote.isEmpty, notePlacement == .onPhoto {
-                            noteText
+                            noteText(color: .white)
                                 .padding(.horizontal, 40).padding(.top, 120).padding(.bottom, 44)
                                 .frame(width: 820)
                                 .background(LinearGradient(colors: [.clear, .black.opacity(0.55)],
@@ -172,14 +172,22 @@ struct StoryCard: View {
                                 .padding(.bottom, 26)
                         }
                     }
-                    .shadow(color: .black.opacity(0.3), radius: 40, y: 20)
+                    .overlay {
+                        if theme.outlined { Rectangle().strokeBorder(Color(hex: 0x111111), lineWidth: 8) }
+                    }
+                    // Bold outlines: a hard black block behind the print (a
+                    // shadow would also double the text on it).
+                    .background {
+                        if theme.outlined { Rectangle().fill(Color(hex: 0x111111)).offset(x: 18, y: 18) }
+                    }
+                    .shadow(color: theme.outlined ? .clear : .black.opacity(0.3), radius: 40, y: 20)
 
-                if !trimmedNote.isEmpty, notePlacement == .belowPhoto { noteText }
+                if !trimmedNote.isEmpty, notePlacement == .belowPhoto { noteText(color: textColor) }
 
                 if showFooter {
                     Text(verbatim: "yearsago.org")
                         .font(.system(size: 30, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white.opacity(0.85))
+                        .foregroundStyle(textColor.opacity(0.85))
                 }
             }
         }
@@ -206,21 +214,43 @@ struct StoryCard: View {
         }
         .lineLimit(1)
         .minimumScaleFactor(0.6)
-        .foregroundStyle(Palette.onYear)
+        .foregroundStyle(theme.onYear)
         .padding(.horizontal, 60).padding(.vertical, 30)
-        .background(Palette.fill(yearsAgo: yearsAgo), in: RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 50, style: .continuous))
-        .background(RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 50, style: .continuous).fill(.black.opacity(0.2)).offset(y: 14))
+        .background(Palette.fill(theme.years[(max(yearsAgo, 1) - 1) % theme.years.count]),
+                    in: RoundedRectangle(cornerRadius: theme.outlined ? 0 : 50, style: .continuous))
+        .overlay {
+            if theme.outlined { Rectangle().strokeBorder(Color(hex: 0x111111), lineWidth: 8) }
+        }
+        .background(RoundedRectangle(cornerRadius: theme.outlined ? 0 : 50, style: .continuous)
+            .fill(theme.outlined ? Color(hex: 0x111111) : .black.opacity(0.2))
+            .offset(x: theme.outlined ? 14 : 0, y: 14))
         .frame(maxWidth: 960)
     }
 
-    private var noteText: some View {
+    /// Blurred photo, or the look's own page colour (Midnight, Bold outlines).
+    @ViewBuilder
+    private var background: some View {
+        switch theme.kind {
+        case .midnight: Color(hex: 0x0E1330)
+        case .outlines: Color.white
+        default:
+            Image(uiImage: image).resizable().scaledToFill()
+                .blur(radius: 60).overlay(Color.black.opacity(0.2))
+                .frame(width: 1080, height: 1920).clipped()
+        }
+    }
+
+    /// Message and footer: dark on the white Bold outlines card.
+    private var textColor: Color { theme.kind == .outlines ? Color(hex: 0x111111) : .white }
+
+    private func noteText(color: Color) -> some View {
         Text(trimmedNote)
             .font(.system(size: 46, weight: .heavy, design: .rounded))
-            .foregroundStyle(.white)
+            .foregroundStyle(color)
             .multilineTextAlignment(.center)
             .lineLimit(3)
             .minimumScaleFactor(0.6)
-            .shadow(color: .black.opacity(0.35), radius: 12, y: 4)
+            .shadow(color: color == .white ? .black.opacity(0.35) : .clear, radius: 12, y: 4)
             .frame(maxWidth: 900)
     }
 }
@@ -252,6 +282,12 @@ struct CardPreviewSheet: View {
     @AppStorage("cardShowsPlace") private var showPlace = true
     @AppStorage("cardMessagePlacement") private var notePlacement = MessagePlacement.top
     @AppStorage("cardHeading") private var heading = CardHeading.dateAndYearsAgo
+    /// The card's look; empty means the app's own.
+    @AppStorage("cardStyle") private var style = ""
+
+    private var cardTheme: Theme {
+        ThemeKind(rawValue: style).map(Theme.of) ?? Palette.theme
+    }
     @State private var note = ""
     @State private var shareItems: ShareItems?
     @State private var saved = false
@@ -259,7 +295,7 @@ struct CardPreviewSheet: View {
 
     private var card: StoryCard {
         StoryCard(image: preview.image, yearsAgo: preview.yearsAgo, date: preview.date,
-                  place: showPlace ? preview.place : nil, note: note, notePlacement: notePlacement, heading: heading, showFooter: showFooter)
+                  place: showPlace ? preview.place : nil, note: note, notePlacement: notePlacement, heading: heading, theme: cardTheme, showFooter: showFooter)
     }
 
     var body: some View {
@@ -278,6 +314,7 @@ struct CardPreviewSheet: View {
                         .animation(.snappy, value: showPlace)
                         .animation(.snappy, value: notePlacement)
                         .animation(.snappy, value: heading)
+                        .animation(.snappy, value: style)
                 }
                 .onTapGesture { writing = false }
 
@@ -294,6 +331,13 @@ struct CardPreviewSheet: View {
                         }
                     // What else goes on the card.
                     Menu {
+                        Picker(selection: $style) {
+                            Text("Same as the app").tag("")
+                            ForEach(ThemeKind.allCases) { Text($0.name).tag($0.rawValue) }
+                        } label: {
+                            Label("Style", systemImage: "paintpalette")
+                        }
+                        .pickerStyle(.menu)
                         Picker(selection: $heading) {
                             ForEach(CardHeading.allCases) { Text($0.title).tag($0) }
                         } label: {
@@ -367,6 +411,7 @@ struct CardPreviewSheet: View {
             .onChange(of: showPlace) { saved = false }
             .onChange(of: notePlacement) { saved = false }
             .onChange(of: heading) { saved = false }
+            .onChange(of: style) { saved = false }
         }
     }
 }

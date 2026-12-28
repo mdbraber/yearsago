@@ -14,20 +14,21 @@ final class PlaceNames {
 
     func lookUp(_ item: MemoryItem) async {
         guard let location = item.location, names[item.id] == nil, !pending.contains(item.id) else { return }
-        // Nearby photos share a name: round to roughly a kilometre.
-        let key = String(format: "%.2f,%.2f", location.coordinate.latitude, location.coordinate.longitude)
-        if let cached = UserDefaults.standard.string(forKey: "place." + key) {
-            names[item.id] = cached
-            return
-        }
         pending.insert(item.id)
         defer { pending.remove(item.id) }
+        if let name = await Self.cityName(at: location) { names[item.id] = name }
+    }
+
+    /// The place name of a photo's location, remembered between launches;
+    /// nearby photos share a name (rounded to roughly a kilometre).
+    static func cityName(at location: CLLocation) async -> String? {
+        let key = "place." + String(format: "%.2f,%.2f", location.coordinate.latitude, location.coordinate.longitude)
+        if let cached = UserDefaults.standard.string(forKey: key) { return cached }
         guard let request = MKReverseGeocodingRequest(location: location),
-              let mapItem = try? await request.mapItems.first else { return }
-        let name = mapItem.addressRepresentations?.cityName ?? mapItem.name
-        guard let name, !name.isEmpty else { return }
-        names[item.id] = name
-        UserDefaults.standard.set(name, forKey: "place." + key)
+              let mapItem = try? await request.mapItems.first,
+              let name = mapItem.addressRepresentations?.cityName ?? mapItem.name, !name.isEmpty else { return nil }
+        UserDefaults.standard.set(name, forKey: key)
+        return name
     }
 
     /// The town or city at a location, shared by everything within about
