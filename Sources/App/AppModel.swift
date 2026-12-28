@@ -114,7 +114,7 @@ final class AppModel {
         // Load the start screen's photos before showing the day, so they
         // don't appear grey after the loading spinner.
         await withTaskGroup(of: Void.self) { group in
-            for item in loaded.highlights(isFavourite: { $0.asset.isFavorite }) {
+            for item in loaded.highlights(isFavourite: { $0.asset.isFavorite }, round: startRound) {
                 let asset = Unchecked(item.asset)
                 group.addTask { [asset] in await Self.preloadPolaroid(asset) }
             }
@@ -167,15 +167,36 @@ final class AppModel {
     /// the user was looking at today, and loads if nothing is loaded yet.
     func becameActive() {
         library.refreshStatus()
+        let next = startRound + 1
+        UserDefaults.standard.set(next, forKey: "startScreenRound")
         let today = Calendar.current.startOfDay(for: Self.today)
         if followsToday && date != today {
+            startRound = next
             date = today
             path = []
             reload()
-        } else if memories == nil {
+        } else if let memories {
+            // Back in the app: the start screen shows the next photos,
+            // loaded first so they don't appear grey.
+            Task {
+                let items = memories.highlights(isFavourite: { $0.asset.isFavorite }, round: next)
+                await withTaskGroup(of: Void.self) { group in
+                    for item in items {
+                        let asset = Unchecked(item.asset)
+                        group.addTask { [asset] in await Self.preloadPolaroid(asset) }
+                    }
+                }
+                startRound = next
+            }
+        } else {
+            startRound = next
             reload()
         }
     }
+
+    /// Which of each year's photos the start screen shows; one step on
+    /// every time the app opens.
+    private(set) var startRound = UserDefaults.standard.integer(forKey: "startScreenRound")
 
     /// Today; in debug builds `-YADate 2026-12-27` pretends it is another
     /// day (screenshots of the sample library, whose photos have one date).

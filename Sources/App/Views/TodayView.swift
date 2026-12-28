@@ -74,7 +74,7 @@ struct TodayView: View {
                 Button {
                     model.path.append(.years(startYearsAgo: start))
                 } label: {
-                    PolaroidStack(items: memories.highlights(isFavourite: model.isFavourite), shuffle: 0)
+                    PolaroidStack(items: memories.highlights(isFavourite: model.isFavourite, round: model.startRound), shuffle: 0)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)

@@ -59,12 +59,16 @@ struct DayMemories: Hashable {
     var count: Int { years.reduce(0) { $0 + $1.items.count } }
 
     /// The photos on the start screen's stack: one per year for the first
-    /// three years, a favourite if there is one, else the first photo.
-    func highlights(isFavourite: (MemoryItem) -> Bool) -> [MemoryItem] {
-        let picks = years.compactMap { group in
-            group.items.first { isFavourite($0) && $0.kind != .video }
-                ?? group.items.first { $0.kind != .video }
-                ?? group.items.first
+    /// three years, a favourite first, then the year's other photos in turn.
+    func highlights(isFavourite: (MemoryItem) -> Bool, round: Int = 0) -> [MemoryItem] {
+        let picks = years.compactMap { group -> MemoryItem? in
+            // Photos before videos, favourites first; each opening of the
+            // app (round) shows the next one.
+            let stills = group.items.filter { $0.kind != .video }
+            let candidates = stills.isEmpty ? group.items
+                : stills.filter(isFavourite) + stills.filter { !isFavourite($0) }
+            guard !candidates.isEmpty else { return nil }
+            return candidates[((round % candidates.count) + candidates.count) % candidates.count]
         }
         return Array(picks.prefix(3))
     }
