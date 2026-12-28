@@ -1,5 +1,26 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
+
+/// What tapping the widget opens.
+enum WidgetTapAction: String, AppEnum {
+    case photo, startScreen
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Tapping opens"
+    static let caseDisplayRepresentations: [WidgetTapAction: DisplayRepresentation] = [
+        .photo: "The photo",
+        .startScreen: "The start screen",
+    ]
+}
+
+/// The widget's settings (long press, Edit Widget).
+struct WidgetSettingsIntent: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "On this day"
+    static let description = IntentDescription("A photo from this day in an earlier year.")
+
+    @Parameter(title: "Tapping opens", default: .photo)
+    var tapAction: WidgetTapAction
+}
 
 @main
 struct YearsagoWidgets: WidgetBundle {
@@ -10,7 +31,7 @@ struct YearsagoWidgets: WidgetBundle {
 
 struct YearsagoWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "Yearsago", provider: Provider()) { entry in
+        AppIntentConfiguration(kind: "Yearsago", intent: WidgetSettingsIntent.self, provider: Provider()) { entry in
             WidgetView(entry: entry)
         }
         .configurationDisplayName("On this day")
@@ -32,9 +53,11 @@ struct Entry: TimelineEntry {
     var next: WidgetDay?
     /// High on days with memories, so a Smart Stack turns to this widget.
     var relevance: TimelineEntryRelevance?
+    /// Tapping opens the photo (or year) rather than the start screen.
+    var opensPhoto = true
 }
 
-struct Provider: TimelineProvider {
+struct Provider: AppIntentTimelineProvider {
     /// How long each photo stays before the next one.
     static let rotation: TimeInterval = 3600
 
@@ -42,15 +65,17 @@ struct Provider: TimelineProvider {
         Entry(date: .now, day: WidgetDay(date: .now, count: 12, yearsAgo: [1, 3, 7]), stale: false)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (Entry) -> Void) {
+    func snapshot(for configuration: WidgetSettingsIntent, in context: Context) async -> Entry {
         let snapshot = SharedStore.load()
-        completion(snapshot.flatMap { entry(at: .now, snapshot: $0, until: .now.addingTimeInterval(Self.rotation)) }
-                   ?? placeholder(in: context))
+        var entry = snapshot.flatMap { self.entry(at: .now, snapshot: $0, until: .now.addingTimeInterval(Self.rotation)) }
+            ?? placeholder(in: context)
+        entry.opensPhoto = configuration.tapAction == .photo
+        return entry
     }
 
-    /// An entry every hour for the next day and a half, and one at each
-    /// midnight; the app refreshes the data at least once a day.
-    func getTimeline(in context: Context, completion: @escaping (Timeline<Entry>) -> Void) {
+    /// An entry every hour for the next day and a half; the app refreshes
+    /// the data at least once a day.
+    func timeline(for configuration: WidgetSettingsIntent, in context: Context) async -> Timeline<Entry> {
         Palette.theme = .of(ThemeKind.stored)
         let calendar = Calendar.current
         let now = Date.now
@@ -62,12 +87,15 @@ struct Provider: TimelineProvider {
             t = t.addingTimeInterval(Self.rotation)
         }
         let snapshot = SharedStore.load()
+        let opensPhoto = configuration.tapAction == .photo
         let entries = times.enumerated().map { i, time in
             let until = i + 1 < times.count ? times[i + 1] : time.addingTimeInterval(Self.rotation)
-            return snapshot.flatMap { entry(at: time, snapshot: $0, until: until) }
+            var entry = snapshot.flatMap { entry(at: time, snapshot: $0, until: until) }
                 ?? Entry(date: time, day: nil, stale: true)
+            entry.opensPhoto = opensPhoto
+            return entry
         }
-        completion(Timeline(entries: entries, policy: .atEnd))
+        return Timeline(entries: entries, policy: .atEnd)
     }
 
     private func entry(at time: Date, snapshot: WidgetSnapshot, until: Date) -> Entry? {
@@ -124,9 +152,11 @@ struct WidgetView: View {
         return Array(Set((day?.photos ?? []).map(\.yearsAgo))).sorted()
     }
 
+    private static let startScreen = URL(string: "yearsago://today")!
+
     private var tapURL: URL? {
-        if let photo { return WidgetLink.photo(photo, day: dayDate) }
-        return URL(string: "yearsago://today")
+        if entry.opensPhoto, let photo { return WidgetLink.photo(photo, day: dayDate) }
+        return Self.startScreen
     }
 
     private var countText: String {
@@ -193,27 +223,29 @@ struct WidgetView: View {
     // MARK: Home Screen
 
     private var small: some View {
-        ZStack(alignment: .bottomLeading) {
+        ZStack(alignment: .bottom) {
             if let photo {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(spacing: 4) {
                     sticker(photo.yearsAgo)
-                    Text(count > 0 ? countText : String(localized: "This week"))
-                        .font(.system(size: 13, weight: .heavy, design: .rounded))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.5), radius: 3)
+                    if count == 0 {
+                        Text("This week")
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.5), radius: 3)
+                    }
                 }
                 .padding(12)
             } else {
                 emptyFace
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .containerBackground(for: .widget) { photoBackground(photo) }
     }
 
     private var medium: some View {
         HStack(spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
+            ZStack(alignment: .bottom) {
                 Color.clear
                 if let photo { sticker(photo.yearsAgo).padding(10) }
             }
@@ -223,10 +255,12 @@ struct WidgetView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(dayDate.formatted(.dateTime.day().month(.abbreviated)))
                     .font(.system(size: 26, weight: .black, design: .rounded))
-                Text(count > 0 ? countText : emptyText)
-                    .font(.system(size: 14, weight: .bold, design: .rounded))
-                    .foregroundStyle(Palette.muted)
-                    .lineLimit(2)
+                if count == 0 {
+                    Text(emptyText)
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundStyle(Palette.muted)
+                        .lineLimit(2)
+                }
                 if !yearsAgo.isEmpty {
                     yearChips(limit: 6).padding(.top, 2)
                 } else if let nextText {
@@ -250,10 +284,12 @@ struct WidgetView: View {
                 Text(dayDate.formatted(.dateTime.day().month(.wide)))
                     .font(.system(size: 24, weight: .black, design: .rounded))
                 Spacer()
-                Text(count > 0 ? countText : emptyText)
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(Palette.muted)
-                    .lineLimit(1)
+                if count == 0 {
+                    Text(emptyText)
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundStyle(Palette.muted)
+                        .lineLimit(1)
+                }
             }
             .foregroundStyle(Palette.ink)
             let tiles = Array(photos.prefix(4))
@@ -279,7 +315,7 @@ struct WidgetView: View {
     }
 
     private func tile(_ photo: WidgetPhoto) -> some View {
-        Link(destination: WidgetLink.photo(photo, day: dayDate)) {
+        Link(destination: entry.opensPhoto ? WidgetLink.photo(photo, day: dayDate) : Self.startScreen) {
             ZStack(alignment: .bottomLeading) {
                 Color.clear
                 yearSticker(photo.yearsAgo).padding(8)
@@ -326,7 +362,7 @@ struct WidgetView: View {
                 GridRow {
                     ForEach(row..<min(row + 3, shown.count + (more > 0 ? 1 : 0)), id: \.self) { i in
                         if i < shown.count {
-                            Link(destination: WidgetLink.year(shown[i], day: dayDate)) {
+                            Link(destination: entry.opensPhoto ? WidgetLink.year(shown[i], day: dayDate) : Self.startScreen) {
                                 yearSticker(shown[i], size: 11)
                             }
                         } else {

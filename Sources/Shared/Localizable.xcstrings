@@ -3873,6 +3873,34 @@
         }
       }
     },
+    "Tapping opens" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen öffnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Al tocar se abre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toucher ouvre"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tikken opent"
+          }
+        }
+      }
+    },
     "The heart marks a photo as a favourite in Apple Photos, on all your devices. With this on, favourites also go into a “%@” album." : {
       "localizations" : {
         "de" : {
@@ -3897,6 +3925,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Het hartje markeert een foto als favoriet in Apple Foto’s, op al je apparaten. Als dit aanstaat, komen favorieten ook in een album ‘%@’."
+          }
+        }
+      }
+    },
+    "The photo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Foto"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La foto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La photo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De foto"
+          }
+        }
+      }
+    },
+    "The start screen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den Startbildschirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La pantalla de inicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’écran d’accueil"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het beginscherm"
           }
         }
       }

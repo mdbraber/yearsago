@@ -391,17 +391,19 @@ struct MosaicView: View {
             let width = geo.size.width - 16
             let fillHeight = geo.size.height + geo.safeAreaInsets.top + geo.safeAreaInsets.bottom - topSpace - bottomSpace
             let content = VStack(spacing: 12) {
+                // "5 photos · 2 videos" on the left, "Amsterdam" on the right.
                 HStack(spacing: 12) {
-                    Text((group.items.first?.date ?? .now).formatted(.dateTime.weekday(.wide)))
-                        .font(.system(size: 13, weight: .heavy, design: .rounded))
-                        .foregroundStyle(Palette.ink)
-                    Spacer(minLength: 0)
-                    Text(summary)
-                        .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    Text(counts)
                         .foregroundStyle(Palette.muted)
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        .fixedSize()
+                    Spacer(minLength: 0)
+                    if let places {
+                        Text(places).foregroundStyle(Palette.muted)
+                            .lineLimit(1).truncationMode(.tail)
+                    }
                 }
+                .font(.system(size: 13, weight: .heavy, design: .rounded))
                 .frame(height: 30)
                 .padding(.horizontal, 6)
                 grid(width: width, fillHeight: fillHeight)
@@ -433,15 +435,19 @@ struct MosaicView: View {
         return blocks.map { $0.shape.units * cell }.reduce(0, +) + gap * CGFloat(max(blocks.count - 1, 0))
     }
 
-    private var summary: String {
+    /// "5 photos · 2 videos".
+    private var counts: String {
         let photos = group.photoCount, videos = group.videoCount
         var parts: [String] = []
         if photos > 0 { parts.append(photos == 1 ? String(localized: "1 photo") : String(localized: "\(photos) photos")) }
         if videos > 0 { parts.append(videos == 1 ? String(localized: "1 video") : String(localized: "\(videos) videos")) }
-        if let places = model.placeSummary?.byYear[group.yearsAgo], !places.isEmpty {
-            parts.append(PlaceSummary.list(places, max: 2))
-        }
         return parts.joined(separator: " · ")
+    }
+
+    /// "Amsterdam" or "Amsterdam and Utrecht", once the places are known.
+    private var places: String? {
+        guard let places = model.placeSummary?.byYear[group.yearsAgo], !places.isEmpty else { return nil }
+        return PlaceSummary.list(places, max: 2)
     }
 
     /// The rows of the grid. When they're shorter than the screen they all
