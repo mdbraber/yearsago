@@ -10,3 +10,6 @@ brand/
 website/node_modules/
 website/dist/
 website/.astro/
+
+# Signed shortcuts carry the signer's Apple ID certificate
+shortcut/
