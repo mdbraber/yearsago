@@ -25,6 +25,8 @@ struct ThenNowEditor: View {
     @State private var failed = false
     @State private var shareItems: ShareItems?
     @State private var shutter = 0
+    /// Which part of the old photo shows (dragged in the preview).
+    @State private var thenPan = CGPoint(x: 0.5, y: 0.5)
 
     private var yearsAgo: Int {
         Calendar.current.component(.year, from: model.date) - Calendar.current.component(.year, from: item.date)
@@ -100,7 +102,8 @@ struct ThenNowEditor: View {
             let t = context.date.timeIntervalSinceReferenceDate
             ThenNowCard(then: then, now: nowContent, thenOnly: thenOnly, layout: layout, yearsAgo: yearsAgo,
                         colorIndex: colorIndex, mirrored: mirrored,
-                        wipe: layout == .wipe && !reduceMotion ? WipeTiming.progress(at: t.truncatingRemainder(dividingBy: WipeTiming.total)) : 0.5)
+                        wipe: layout == .wipe && !reduceMotion ? WipeTiming.progress(at: t.truncatingRemainder(dividingBy: WipeTiming.total)) : 0.5,
+                        thenPan: thenPan, onPanThen: { thenPan = $0 })
         }
         .aspectRatio(size, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
@@ -235,7 +238,8 @@ struct ThenNowEditor: View {
         if !thenOnly, layout == .wipe, let now {
             let frame = { (p: Double) -> CGImage? in
                 let r = ImageRenderer(content: ThenNowCard(then: then, now: .photo(now), layout: .wipe, yearsAgo: yearsAgo,
-                                                           colorIndex: colorIndex, mirrored: mirrored, wipe: p, hideDivider: true)
+                                                           colorIndex: colorIndex, mirrored: mirrored, wipe: p, hideDivider: true,
+                                                           thenPan: thenPan)
                     .frame(width: size.width, height: size.height))
                 r.scale = 1
                 return r.cgImage
@@ -246,7 +250,7 @@ struct ThenNowEditor: View {
             return url
         }
         let card = ThenNowCard(then: then, now: now.map(NowContent.photo) ?? .empty, thenOnly: thenOnly, layout: layout,
-                               yearsAgo: yearsAgo, colorIndex: colorIndex, mirrored: mirrored)
+                               yearsAgo: yearsAgo, colorIndex: colorIndex, mirrored: mirrored, thenPan: thenPan)
         return try renderPNG(card, size: size, name: name)
     }
 

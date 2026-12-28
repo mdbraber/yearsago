@@ -90,7 +90,15 @@ struct CameraPreview: UIViewRepresentable {
         return view
     }
 
-    func updateUIView(_ view: PreviewView, context: Context) {}
+    // Changing the layout rebuilds this view; the camera shows in only one
+    // preview at a time, so the old one lets go and the new one takes it.
+    func updateUIView(_ view: PreviewView, context: Context) {
+        if view.previewLayer.session !== session { view.previewLayer.session = session }
+    }
+
+    static func dismantleUIView(_ view: PreviewView, coordinator: ()) {
+        view.previewLayer.session = nil
+    }
 
     final class PreviewView: UIView {
         override static var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }

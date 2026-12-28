@@ -51,6 +51,11 @@ struct ThenNowCard: View {
     /// Wipe position, 0 (old) to 1 (new).
     var wipe: Double = 0.5
     var hideDivider = false
+    /// Which part of the old photo shows when it's cropped: 0...1 on each
+    /// axis, 0.5 is the middle.
+    var thenPan = CGPoint(x: 0.5, y: 0.5)
+    /// Dragging the old photo moves it (in the editor; not when exporting).
+    var onPanThen: ((CGPoint) -> Void)?
 
     static func size(thenOnly: Bool, layout: ThenNowLayout) -> CGSize {
         if thenOnly { return CGSize(width: 1080, height: 1200) }
@@ -71,18 +76,18 @@ struct ThenNowCard: View {
                 if thenOnly {
                     VStack(spacing: 0) {
                         band(yearsAgoText(yearsAgo), thenColor, s)
-                        photo(then)
+                        thenPhoto
                     }
                 } else {
                     switch layout {
                     case .split:
                         HStack(spacing: 0) {
-                            VStack(spacing: 0) { band(yearsAgoText(yearsAgo), thenColor, s); photo(then) }
+                            VStack(spacing: 0) { band(yearsAgoText(yearsAgo), thenColor, s); thenPhoto }
                             VStack(spacing: 0) { band(String(localized: "and now"), nowColor, s); nowView }
                         }
                     case .stacked:
                         VStack(spacing: 0) {
-                            photo(then)
+                            thenPhoto
                             HStack(spacing: 0) {
                                 band(yearsAgoText(yearsAgo), thenColor, s)
                                 band(String(localized: "and now"), nowColor, s)
@@ -91,7 +96,7 @@ struct ThenNowCard: View {
                         }
                     case .wipe:
                         ZStack(alignment: .leading) {
-                            photo(then)
+                            thenPhoto
                             nowView.mask(alignment: .leading) { Rectangle().frame(width: geo.size.width * wipe) }
                             if !hideDivider {
                                 Rectangle().fill(.white).frame(width: 6 * s).offset(x: geo.size.width * wipe - 3 * s)
@@ -123,6 +128,10 @@ struct ThenNowCard: View {
             .background(fill)
     }
 
+    private var thenPhoto: some View {
+        PannablePhoto(image: then, pan: thenPan, onPan: onPanThen)
+    }
+
     private func photo(_ image: UIImage) -> some View {
         Color.clear
             .overlay { Image(uiImage: image).resizable().scaledToFill() }
@@ -143,5 +152,39 @@ struct ThenNowCard: View {
             }
         }
         .scaleEffect(x: mirrored ? -1 : 1, y: 1)
+    }
+}
+
+/// A photo filling its frame, showing the part `pan` points at; dragging
+/// moves it when `onPan` is set.
+struct PannablePhoto: View {
+    let image: UIImage
+    let pan: CGPoint
+    var onPan: ((CGPoint) -> Void)?
+    @State private var start: CGPoint?
+
+    var body: some View {
+        GeometryReader { geo in
+            let size = image.size
+            let scale = size.width > 0 && size.height > 0
+                ? max(geo.size.width / size.width, geo.size.height / size.height) : 1
+            let w = size.width * scale, h = size.height * scale
+            let extraX = w - geo.size.width, extraY = h - geo.size.height
+            Image(uiImage: image).resizable()
+                .frame(width: w, height: h)
+                .offset(x: -extraX * pan.x, y: -extraY * pan.y)
+                .contentShape(Rectangle())
+                .gesture(onPan == nil ? nil : DragGesture(minimumDistance: 4)
+                    .onChanged { value in
+                        let from = start ?? pan
+                        if start == nil { start = pan }
+                        // Dragging left shows more of the right side.
+                        let x = extraX > 0 ? from.x - value.translation.width / extraX : 0.5
+                        let y = extraY > 0 ? from.y - value.translation.height / extraY : 0.5
+                        onPan?(CGPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1)))
+                    }
+                    .onEnded { _ in start = nil })
+        }
+        .clipped()
     }
 }

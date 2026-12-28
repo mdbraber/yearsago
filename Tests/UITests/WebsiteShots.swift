@@ -91,4 +91,25 @@ final class WebsiteShots: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         keep("places-opened", app.screenshot())
     }
+
+    func testThenNowLayouts() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB",
+                               "-YADate", "2026-12-27", "-YALink", "yearsago://thennow/1/3/4"]
+        app.launch()
+        let layout = app.buttons["Layout"].firstMatch
+        XCTAssertTrue(layout.waitForExistence(timeout: 20))
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        keep("layout-0", app.screenshot())
+        // Drag the old photo (left half) to the left: its right side shows.
+        let thenSpot = app.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.4))
+        thenSpot.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.4)))
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        keep("layout-panned", app.screenshot())
+        for n in 1...3 {
+            layout.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+            keep("layout-\(n)", app.screenshot())
+        }
+    }
 }
