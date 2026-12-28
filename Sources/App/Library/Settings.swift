@@ -29,6 +29,10 @@ final class Settings {
     /// Show one photo of a series of near-identical shots.
     var collapseSimilar: Bool { didSet { defaults.set(collapseSimilar, forKey: "collapseSimilar") } }
 
+    /// "Open Photos" runs the user's "Open in Photos" shortcut, which opens
+    /// the exact photo (iOS gives apps no way to do that themselves).
+    var openWithShortcut: Bool { didSet { defaults.set(openWithShortcut, forKey: "openWithShortcut") } }
+
     /// A daily notification on days that have memories.
     var notificationsOn: Bool { didSet { defaults.set(notificationsOn, forKey: "notificationsOn") } }
     /// Minutes after midnight the notification is sent.
@@ -52,11 +56,13 @@ final class Settings {
             "skipDocuments": true,
             "collapseSimilar": true,
             "notificationsOn": false,
+            "openWithShortcut": false,
             "notificationMinute": 9 * 60,
         ])
         theme = ThemeKind.stored
         soundOn = defaults.bool(forKey: "soundOn")
         livePhotosOn = defaults.bool(forKey: "livePhotosOn")
+        openWithShortcut = defaults.bool(forKey: "openWithShortcut")
         favouritesAlbum = defaults.bool(forKey: "favouritesAlbum")
         includeSharedAlbums = defaults.bool(forKey: "includeSharedAlbums")
         skipScreenshots = defaults.bool(forKey: "skipScreenshots")

@@ -220,6 +220,32 @@ struct YearHeader<MenuContent: View>: View {
     }
 }
 
+/// Opening a photo in Photos. iOS has no way for apps to open one specific
+/// photo there, but Shortcuts' "Open Photo" action can: with the setting on,
+/// the user's "Open in Photos" shortcut gets the time the photo was taken,
+/// finds it and opens it. Without it, Photos opens where it was.
+enum PhotosLink {
+    static let shortcutName = "Open in Photos"
+
+    static func url(for item: MemoryItem, viaShortcut: Bool) -> URL {
+        guard viaShortcut else { return URL(string: "photos-redirect://")! }
+        var c = URLComponents()
+        c.scheme = "shortcuts"; c.host = "run-shortcut"
+        c.queryItems = [URLQueryItem(name: "name", value: shortcutName),
+                        URLQueryItem(name: "input", value: "text"),
+                        URLQueryItem(name: "text", value: takenText(item.date))]
+        return c.url ?? URL(string: "photos-redirect://")!
+    }
+
+    /// "2025-12-28 10:12:05" in local time, which Shortcuts reads as a date.
+    static func takenText(_ date: Date) -> String {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        return f.string(from: date)
+    }
+}
+
 /// The "more" menu for a year or one of its photos.
 struct YearMenu: View {
     let group: YearGroup
@@ -230,11 +256,9 @@ struct YearMenu: View {
         Button { model.sheet = .slideshow(startYearsAgo: group.yearsAgo) } label: {
             Label("Slideshow", systemImage: "play.rectangle.on.rectangle")
         }
-        if item != nil {
-            // iOS has no way for apps to open one specific photo in Photos;
-            // this opens the Photos app itself.
+        if let item {
             Button {
-                if let url = URL(string: "photos-redirect://") { UIApplication.shared.open(url) }
+                UIApplication.shared.open(PhotosLink.url(for: item, viaShortcut: model.settings.openWithShortcut))
             } label: { Label("Open Photos", systemImage: "photo.on.rectangle") }
         }
         if let item {

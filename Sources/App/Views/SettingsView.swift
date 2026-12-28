@@ -64,6 +64,14 @@ struct SettingsView: View {
                 Text("Photos are checked on your iPhone. Nothing is uploaded.")
             }
 
+            Section {
+                Toggle("Open photos with a shortcut", isOn: $settings.openWithShortcut)
+            } header: {
+                Text("Open Photos")
+            } footer: {
+                Text("iOS doesn't let apps open one photo in Photos. With this on, “Open Photos” runs your shortcut named “\(PhotosLink.shortcutName)”, which opens the exact photo. Without it, Photos opens where you left it.")
+            }
+
             Section("Hidden") {
                 NavigationLink {
                     HiddenItemsView()

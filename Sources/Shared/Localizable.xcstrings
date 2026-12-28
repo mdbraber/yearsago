@@ -2669,6 +2669,34 @@
         }
       }
     },
+    "Open photos with a shortcut" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos mit einem Kurzbefehl öffnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir fotos con un atajo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir les photos avec un raccourci"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto's openen met een opdracht"
+          }
+        }
+      }
+    },
     "Or go to a year" : {
       "localizations" : {
         "de" : {
@@ -4581,6 +4609,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "uit 1 jaar"
+          }
+        }
+      }
+    },
+    "iOS doesn't let apps open one photo in Photos. With this on, “Open Photos” runs your shortcut named “%@”, which opens the exact photo. Without it, Photos opens where you left it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps können unter iOS kein einzelnes Foto in „Fotos“ öffnen. Damit startet „Fotos öffnen“ deinen Kurzbefehl „%@“, der genau dieses Foto öffnet. Ohne öffnet sich „Fotos“ dort, wo du warst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS no permite que las apps abran una foto concreta en Fotos. Con esta opción, «Abrir Fotos» ejecuta tu atajo llamado «%@», que abre exactamente esa foto. Sin ella, Fotos se abre donde lo dejaste."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iOS ne permet pas aux apps d’ouvrir une photo précise dans Photos. Avec cette option, « Ouvrir Photos » lance votre raccourci nommé « %@ », qui ouvre exactement cette photo. Sans elle, Photos s’ouvre là où vous l’avez laissé."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apps kunnen in iOS niet één foto in Foto's openen. Met deze optie start ‘Open Foto's’ je opdracht met de naam ‘%@’, die precies die foto opent. Zonder opent Foto's waar je was gebleven."
           }
         }
       }
