@@ -222,8 +222,10 @@ struct YearHeader<MenuContent: View>: View {
 
 /// Opening a photo in Photos. iOS has no way for apps to open one specific
 /// photo there, but Shortcuts' "Open Photo" action can: with the setting on,
-/// the user's "Open in Photos" shortcut gets the time the photo was taken,
-/// finds it and opens it. Without it, Photos opens where it was.
+/// the user's "Open in Photos" shortcut gets the day and the photo's place
+/// among that day's photos ("2025-12-28|3|5": 3rd of 5), finds that day's
+/// photos, takes that one and opens it. (Find Photos compares dates by day,
+/// not by time.) Without it, Photos opens where it was.
 enum PhotosLink {
     static let shortcutName = "Open in Photos"
 
@@ -233,16 +235,27 @@ enum PhotosLink {
         c.scheme = "shortcuts"; c.host = "run-shortcut"
         c.queryItems = [URLQueryItem(name: "name", value: shortcutName),
                         URLQueryItem(name: "input", value: "text"),
-                        URLQueryItem(name: "text", value: takenText(item.date))]
+                        URLQueryItem(name: "text", value: shortcutInput(for: item.asset))]
         return c.url ?? URL(string: "photos-redirect://")!
     }
 
-    /// "2025-12-28 10:12:05" in local time, which Shortcuts reads as a date.
-    static func takenText(_ date: Date) -> String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd HH:mm:ss"
-        return f.string(from: date)
+    /// "2025-12-28|3|5": the day in local time, which of that day's photos
+    /// and videos it is (oldest first, counting from 1) and how many there are.
+    static func shortcutInput(for asset: PHAsset) -> String {
+        let taken = asset.creationDate ?? .now
+        let day = Calendar.current.dateInterval(of: .day, for: taken)
+            ?? DateInterval(start: Calendar.current.startOfDay(for: taken), duration: 86_400)
+        let options = PHFetchOptions()
+        options.includeAssetSourceTypes = [.typeUserLibrary, .typeiTunesSynced]
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
+        options.predicate = NSPredicate(format: "creationDate >= %@ AND creationDate < %@",
+                                        day.start as NSDate, day.end as NSDate)
+        let sameDay = PHAsset.fetchAssets(with: options)
+        var position = 1
+        sameDay.enumerateObjects { other, index, stop in
+            if other.localIdentifier == asset.localIdentifier { position = index + 1; stop.pointee = true }
+        }
+        return "\(day.start.dayKey)|\(position)|\(sameDay.count)"
     }
 }
 
