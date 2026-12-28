@@ -66,6 +66,8 @@ struct YearsPagerView: View {
     @State private var feedYear: Int?
     /// The photo shown in that one-at-a-time view.
     @State private var feedItemID: String?
+    /// The list of years, from tapping the year label, is open.
+    @State private var choosingYear = false
 
     var body: some View {
         let pages = Self.pages(for: model.memories)
@@ -111,6 +113,15 @@ struct YearsPagerView: View {
                 header(for: page, years: years)
                     .animation(.easeOut(duration: 0.2), value: selection)
                     .animation(.easeOut(duration: 0.2), value: feedYear)
+            }
+
+            if choosingYear {
+                YearChooser(years: years,
+                            current: pages.first(where: { $0.id == selection })?.group.yearsAgo,
+                            choose: { go(to: $0) },
+                            startScreen: { choosingYear = false; dismiss() },
+                            close: { withAnimation(.snappy(duration: 0.25)) { choosingYear = false } })
+                    .transition(.opacity)
             }
         }
         .ignoresSafeArea()
@@ -160,6 +171,8 @@ struct YearsPagerView: View {
             YearHeader(group: group,
                        yearIndex: yearIndex, yearCount: years.count, onPhoto: true,
                        progress: Double(index + 1) / Double(max(group.items.count, 1)),
+                       position: String(localized: "\(index + 1) of \(group.items.count)"),
+                       chooseYear: { withAnimation(.snappy(duration: 0.25)) { choosingYear = true } },
                        back: { dismiss() }) {
                 YearMenu(group: group, item: item)
             }
@@ -170,6 +183,8 @@ struct YearsPagerView: View {
             YearHeader(group: group,
                        yearIndex: yearIndex, yearCount: years.count, onPhoto: inFeed,
                        progress: index.map { Double($0 + 1) / Double(max(group.items.count, 1)) },
+                       position: index.map { String(localized: "\($0 + 1) of \(group.items.count)") },
+                       chooseYear: { withAnimation(.snappy(duration: 0.25)) { choosingYear = true } },
                        back: {
                            if inFeed { withAnimation(.snappy) { feedYear = nil } } else { dismiss() }
                        }) {
@@ -182,10 +197,104 @@ struct YearsPagerView: View {
         date.formatted(.dateTime.weekday(.wide)) + " " + date.formatted(.dateTime.hour().minute())
     }
 
+    /// From the list of years: that year's first page.
+    private func go(to group: YearGroup) {
+        let id = group.yearsAgo == 1 ? group.items.first.map { "photo-" + $0.id } : "year-\(group.yearsAgo)"
+        // One step without animation: a fade-out running while the pages
+        // change could leave the list behind, invisible, catching taps.
+        var t = Transaction()
+        t.disablesAnimations = true
+        withTransaction(t) {
+            choosingYear = false
+            feedYear = nil
+            if let id { selection = id }
+        }
+    }
+
     /// After a video ends, move on to the next page.
     private func advance(from page: PagerPage, in pages: [PagerPage]) {
         guard let index = pages.firstIndex(of: page), pages.indices.contains(index + 1) else { return }
         withAnimation(.smooth) { selection = pages[index + 1].id }
+    }
+}
+
+/// All the years as their coloured labels, and the start screen, over the
+/// dimmed page: a wheel, with the label in the middle largest. Tapping one
+/// goes there; tapping beside them closes the list.
+struct YearChooser: View {
+    let years: [YearGroup]
+    let current: Int?
+    let choose: (YearGroup) -> Void
+    let startScreen: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        GeometryReader { geo in
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 18) {
+                        Button(action: startScreen) {
+                            Label("Start screen", systemImage: "house.fill")
+                                .font(.system(size: 17, weight: .heavy, design: .rounded))
+                                .foregroundStyle(Palette.ink)
+                                .frame(width: 220, height: 52)
+                                .themedBox(AnyShapeStyle(Palette.card), cornerRadius: 18)
+                        }
+                        .buttonStyle(.plain)
+                        .modifier(WheelItem())
+                        .id(0)
+                        ForEach(years) { group in
+                            Button { choose(group) } label: {
+                                YearSticker(yearsAgo: group.yearsAgo, year: group.year)
+                                    .overlay {
+                                        if group.yearsAgo == current {
+                                            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                                                .strokeBorder(.white, lineWidth: 3)
+                                                .padding(-5)
+                                        }
+                                    }
+                            }
+                            .buttonStyle(.plain)
+                            .modifier(WheelItem())
+                            .id(group.yearsAgo)
+                            .accessibilityAddTraits(group.yearsAgo == current ? .isSelected : [])
+                        }
+                    }
+                    .scrollTargetLayout()
+                    // Room above and below, so the first and last labels can
+                    // reach the middle; taps there close the list.
+                    .padding(.vertical, max(geo.size.height / 2 - 30, 0))
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        Button(action: close) { Color.clear.contentShape(Rectangle()) }
+                            .buttonStyle(.plain)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .scrollIndicators(.hidden)
+                .scrollTargetBehavior(.viewAligned)
+                .onAppear { proxy.scrollTo(current ?? 0, anchor: .center) }
+            }
+        }
+        // Light, so the page stays visible behind the labels.
+        .background(Color.black.opacity(0.3).ignoresSafeArea())
+        // VoiceOver's two-finger scrub closes the list.
+        .accessibilityAction(.escape, close)
+    }
+}
+
+/// A label in the wheel: full size in the middle, smaller and fainter
+/// towards the top and bottom.
+private struct WheelItem: ViewModifier {
+    func body(content: Content) -> some View {
+        content.visualEffect { content, proxy in
+            let frame = proxy.frame(in: .scrollView)
+            let height = proxy.bounds(of: .scrollView)?.height ?? 800
+            let distance = min(abs(frame.midY - height / 2) / (height / 2), 1)
+            return content
+                .scaleEffect(1.15 - 0.4 * distance)
+                .opacity(1 - 0.55 * distance)
+        }
     }
 }
 
@@ -198,6 +307,10 @@ struct YearHeader<MenuContent: View>: View {
     let onPhoto: Bool
     /// How far through last year's photos (0...1), shown in the year label.
     var progress: Double?
+    /// "3 of 8" for VoiceOver; the year label's bar shows it on screen.
+    var position: String?
+    /// Tapping the year label: the list of all years.
+    var chooseYear: (() -> Void)?
     let back: () -> Void
     @ViewBuilder let menu: () -> MenuContent
     @Environment(AppModel.self) private var model
@@ -208,7 +321,12 @@ struct YearHeader<MenuContent: View>: View {
                 RoundButton(systemImage: "chevron.left", onPhoto: onPhoto, action: back)
                     .accessibilityLabel("Back")
                 Spacer()
-                YearSticker(yearsAgo: group.yearsAgo, year: group.year, progress: progress)
+                Button { chooseYear?() } label: {
+                    YearSticker(yearsAgo: group.yearsAgo, year: group.year, progress: progress)
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue(position ?? "")
+                .accessibilityHint("Choose a year")
                 Spacer()
                 Menu(content: menu) { RoundIcon(systemImage: "ellipsis", onPhoto: onPhoto) }
                     .accessibilityLabel("More")
@@ -572,8 +690,6 @@ struct MosaicView: View {
                     .overlay(alignment: .bottomTrailing) {
                         if item.kind == .video {
                             PhotoPill(text: durationText(item.duration), systemImage: "play.fill").padding(6)
-                        } else if item.similarCount > 0 {
-                            PhotoPill(text: "+\(item.similarCount)", systemImage: "square.stack").padding(6)
                         }
                     }
                     .overlay(alignment: .topTrailing) {

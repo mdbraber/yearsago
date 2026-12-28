@@ -20,7 +20,8 @@ final class SwipeTests: XCTestCase {
     /// The element on screen whose label contains `text`.
     private func onScreen(_ text: String, timeout: TimeInterval = 5) -> Bool {
         let element = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", text))
+            // "3 of 8" is the year label's value (for VoiceOver), not a label.
+            .matching(NSPredicate(format: "label CONTAINS %@ OR value CONTAINS %@", text, text))
             .firstMatch
         let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
@@ -166,5 +167,34 @@ final class SwipeTests: XCTestCase {
         }
         oldest.tap()
         XCTAssertTrue(onScreen("11 years ago"), "opens that year")
+    }
+
+    func testTappingTheYearShowsAllYears() {
+        open("yearsago://year/3")
+        XCTAssertTrue(onScreen("3 years ago", timeout: 15))
+        app.buttons.matching(NSPredicate(format: "label CONTAINS '3 years ago'")).firstMatch.tap()
+        let start = app.buttons["Start screen"].firstMatch
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "the list of years opens")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        let shot = XCTAttachment(screenshot: app.screenshot()); shot.name = "year-chooser"; shot.lifetime = .keepAlways; add(shot)
+        // Tap where it is on screen.
+        let eleven = app.buttons.matching(NSPredicate(format: "label CONTAINS '11 years ago'")).firstMatch
+        eleven.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(app.buttons["Start screen"].waitForNonExistence(timeout: 3), "the list closes")
+        XCTAssertTrue(onScreen("11 years ago"), "on the chosen year")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        app.buttons.matching(NSPredicate(format: "label CONTAINS '11 years ago'")).firstMatch.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 3), "opens again on the new year")
+        // Tapping beside the labels closes the list.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.9)).tap()
+        XCTAssertTrue(start.waitForNonExistence(timeout: 3), "a tap beside the labels closes it")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS '11 years ago'")).firstMatch.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 3))
+        // The wheel opens on 11 years ago; scroll up to the start screen.
+        app.swipeDown()
+        app.swipeDown()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        start.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(onScreen("Watch everything"), "back on the start screen")
     }
 }

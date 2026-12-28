@@ -102,14 +102,6 @@ struct MediaControls: View {
 
     private var pills: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if item.similarCount > 0 {
-                PhotoPill(text: item.similarCount == 1 ? String(localized: "1 similar photo hidden") : String(localized: "\(item.similarCount) similar photos hidden"),
-                          systemImage: "square.stack")
-            }
-            if total > 1 {
-                PhotoPill(text: String(localized: "\(position) of \(total)"),
-                          systemImage: position < total ? nextSymbol : nil)
-            }
             // When it was taken: "Friday 11:04".
             PhotoPill(text: YearsPagerView.timeText(item.date))
             if let place = model.places.name(for: item) {

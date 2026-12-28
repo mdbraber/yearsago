@@ -13,6 +13,18 @@ enum WidgetTapAction: String, AppEnum {
     ]
 }
 
+/// What the label on a photo says.
+enum WidgetPhotoLabel: String, AppEnum {
+    case yearsAgo, year, none
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Label"
+    static let caseDisplayRepresentations: [WidgetPhotoLabel: DisplayRepresentation] = [
+        .yearsAgo: "Years ago",
+        .year: "Year",
+        .none: "Nothing",
+    ]
+}
+
 /// The widget's settings (long press, Edit Widget).
 struct WidgetSettingsIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "On this day"
@@ -20,6 +32,9 @@ struct WidgetSettingsIntent: WidgetConfigurationIntent {
 
     @Parameter(title: "Tapping opens", default: .photo)
     var tapAction: WidgetTapAction
+
+    @Parameter(title: "Label", default: .yearsAgo)
+    var photoLabel: WidgetPhotoLabel
 }
 
 @main
@@ -55,6 +70,8 @@ struct Entry: TimelineEntry {
     var relevance: TimelineEntryRelevance?
     /// Tapping opens the photo (or year) rather than the start screen.
     var opensPhoto = true
+    /// The label on a photo: "1 year ago", "2025" or none.
+    var photoLabel: WidgetPhotoLabel = .yearsAgo
 }
 
 struct Provider: AppIntentTimelineProvider {
@@ -70,6 +87,7 @@ struct Provider: AppIntentTimelineProvider {
         var entry = snapshot.flatMap { self.entry(at: .now, snapshot: $0, until: .now.addingTimeInterval(Self.rotation)) }
             ?? placeholder(in: context)
         entry.opensPhoto = configuration.tapAction == .photo
+        entry.photoLabel = configuration.photoLabel
         return entry
     }
 
@@ -93,6 +111,7 @@ struct Provider: AppIntentTimelineProvider {
             var entry = snapshot.flatMap { entry(at: time, snapshot: $0, until: until) }
                 ?? Entry(date: time, day: nil, stale: true)
             entry.opensPhoto = opensPhoto
+            entry.photoLabel = configuration.photoLabel
             return entry
         }
         return Timeline(entries: entries, policy: .atEnd)
@@ -226,7 +245,7 @@ struct WidgetView: View {
         ZStack(alignment: .bottom) {
             if let photo {
                 VStack(spacing: 4) {
-                    sticker(photo.yearsAgo)
+                    label(photo.yearsAgo)
                     if count == 0 {
                         Text("This week")
                             .font(.system(size: 13, weight: .heavy, design: .rounded))
@@ -247,7 +266,7 @@ struct WidgetView: View {
         HStack(spacing: 0) {
             ZStack(alignment: .bottom) {
                 Color.clear
-                if let photo { sticker(photo.yearsAgo).padding(10) }
+                if let photo { label(photo.yearsAgo).padding(10) }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { photoBackground(photo) }
@@ -318,7 +337,7 @@ struct WidgetView: View {
         Link(destination: entry.opensPhoto ? WidgetLink.photo(photo, day: dayDate) : Self.startScreen) {
             ZStack(alignment: .bottomLeading) {
                 Color.clear
-                yearSticker(photo.yearsAgo).padding(8)
+                label(photo.yearsAgo).padding(8)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background { photoBackground(photo) }
@@ -373,6 +392,16 @@ struct WidgetView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// The label on a photo, as chosen in the widget's settings.
+    @ViewBuilder
+    private func label(_ yearsAgo: Int) -> some View {
+        switch entry.photoLabel {
+        case .yearsAgo: sticker(yearsAgo)
+        case .year: yearSticker(yearsAgo)
+        case .none: EmptyView()
         }
     }
 

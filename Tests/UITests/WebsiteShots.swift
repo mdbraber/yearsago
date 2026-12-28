@@ -75,4 +75,20 @@ final class WebsiteShots: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(3))
         keep("home-widget", springboard.screenshot())
     }
+
+    func testPlacesYearPills() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_GB",
+                               "-YADate", "2026-12-27", "-YALink", "yearsago://places"]
+        app.launch()
+        let pill = app.buttons["2019"].firstMatch
+        XCTAssertTrue(pill.waitForExistence(timeout: 20), "year pills in the places list")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        keep("places", app.screenshot())
+        pill.tap()
+        let year = app.buttons.matching(NSPredicate(format: "label CONTAINS '7 years ago'")).firstMatch
+        XCTAssertTrue(year.waitForExistence(timeout: 5), "opens 2019")
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        keep("places-opened", app.screenshot())
+    }
 }
