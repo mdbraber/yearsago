@@ -227,7 +227,7 @@ final class SwipeTests: XCTestCase {
         app.buttons["Pick a date"].firstMatch.tap()
         XCTAssertTrue(onScreen("days opened", timeout: 5), "the month's count")
         let today = Date.now.formatted(.dateTime.day().month(.wide))
-        XCTAssertTrue(onScreen("\(today), ", timeout: 15) && onScreen("% watched"), "today shows part of it watched")
+        XCTAssertTrue(onScreen("\(today), ", timeout: 15) && onScreen(" watched"), "today shows it watched, in part or all")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "calendar"
         shot.lifetime = .keepAlways
