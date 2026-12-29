@@ -25,6 +25,22 @@ enum WidgetPhotoLabel: String, AppEnum {
     ]
 }
 
+/// The widget's colours: the app's, or one of its styles.
+enum WidgetStyle: String, AppEnum {
+    case app, popsicle, sunset, midnight, outlines
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Style"
+    static let caseDisplayRepresentations: [WidgetStyle: DisplayRepresentation] = [
+        .app: "Same as the app",
+        .popsicle: "Popsicle",
+        .sunset: "Sunset",
+        .midnight: "Midnight",
+        .outlines: "Bold outlines",
+    ]
+
+    var theme: ThemeKind { ThemeKind(rawValue: rawValue) ?? ThemeKind.stored }
+}
+
 /// The widget's settings (long press, Edit Widget).
 struct WidgetSettingsIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "On this day"
@@ -38,6 +54,9 @@ struct WidgetSettingsIntent: WidgetConfigurationIntent {
 
     @Parameter(title: "Place", default: false)
     var showPlace: Bool
+
+    @Parameter(title: "Style", default: .app)
+    var style: WidgetStyle?
 }
 
 @main
@@ -77,6 +96,8 @@ struct Entry: TimelineEntry {
     var photoLabel: WidgetPhotoLabel = .yearsAgo
     /// Where the photo was taken, under its label.
     var showPlace = false
+    /// The colours to draw with.
+    var theme: ThemeKind = ThemeKind.stored
 }
 
 struct Provider: AppIntentTimelineProvider {
@@ -96,13 +117,14 @@ struct Provider: AppIntentTimelineProvider {
         entry.opensPhoto = configuration.tapAction == .photo
         entry.photoLabel = configuration.photoLabel
         entry.showPlace = configuration.showPlace
+        entry.theme = (configuration.style ?? .app).theme
         return entry
     }
 
     /// An entry every 15 minutes for the next day; the app refreshes the
     /// data at least once a day.
     func timeline(for configuration: WidgetSettingsIntent, in context: Context) async -> Timeline<Entry> {
-        Palette.theme = .of(ThemeKind.stored)
+        let theme = (configuration.style ?? .app).theme
         let now = Date.now
         var times: [Date] = [now]
         // The next quarter of an hour.
@@ -121,6 +143,7 @@ struct Provider: AppIntentTimelineProvider {
             entry.opensPhoto = opensPhoto
             entry.photoLabel = configuration.photoLabel
             entry.showPlace = configuration.showPlace
+            entry.theme = theme
             return entry
         }
         return Timeline(entries: entries, policy: .atEnd)
@@ -144,7 +167,9 @@ struct WidgetView: View {
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        content.widgetURL(tapURL)
+        // Each widget can have its own style; the views read the palette.
+        Palette.theme = .of(entry.theme)
+        return content.widgetURL(tapURL)
     }
 
     @ViewBuilder
