@@ -223,7 +223,7 @@ final class SwipeTests: XCTestCase {
         app.terminate()
         open("yearsago://today")
         app.buttons["Pick a date"].firstMatch.tap()
-        XCTAssertTrue(onScreen("Opened", timeout: 5), "legend under the month")
+        XCTAssertTrue(onScreen("days opened", timeout: 5), "the month's count")
         let today = Date.now.formatted(.dateTime.day().month(.wide))
         XCTAssertTrue(onScreen("\(today), opened", timeout: 15), "today is marked opened")
         let shot = XCTAttachment(screenshot: app.screenshot())

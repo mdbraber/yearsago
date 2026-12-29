@@ -26,7 +26,6 @@ struct CalendarSheet: View {
             VStack(spacing: 14) {
                 header
                 grid
-                legend
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, 20)
@@ -107,16 +106,6 @@ struct CalendarSheet: View {
         .transition(.opacity)
     }
 
-    private var legend: some View {
-        HStack(spacing: 6) {
-            Circle().fill(DayCell.color).frame(width: 12, height: 12)
-            Text("Opened")
-        }
-        .font(.system(size: 13, weight: .bold, design: .rounded))
-        .foregroundStyle(Palette.muted)
-        .accessibilityElement(children: .combine)
-    }
-
     // MARK: Days
 
     private func startOfMonth(_ date: Date) -> Date {
@@ -173,7 +162,7 @@ private struct DayCell: View {
     var body: some View {
         Button(action: action) {
             Text(date.formatted(.dateTime.day()))
-                .font(.system(size: 17, weight: isToday ? .black : .bold, design: .rounded))
+                .font(.system(size: 17, weight: isShown ? .black : .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(textColor)
                 .frame(width: 40, height: 40)
@@ -183,14 +172,9 @@ private struct DayCell: View {
                     case .notOpened, .empty, .unknown, .unavailable: EmptyView()
                     }
                 }
-                // The day being looked back from: a ring around it.
+                // Today: a ring around it.
                 .padding(3)
-                .overlay { if isShown { Circle().strokeBorder(Palette.ink, lineWidth: 2) } }
-                .overlay(alignment: .bottom) {
-                    if isToday {
-                        Circle().fill(Palette.ink).frame(width: 5, height: 5).offset(y: 3)
-                    }
-                }
+                .overlay { if isToday { Circle().strokeBorder(Palette.ink, lineWidth: 2) } }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
         }
