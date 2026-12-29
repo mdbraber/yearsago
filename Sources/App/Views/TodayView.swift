@@ -285,10 +285,14 @@ struct Polaroid: View {
                             .font(.system(size: 13, weight: .heavy, design: .rounded))
                         Spacer(minLength: 0)
                         if let place = model.places.name(for: item) {
-                            Text(place)
-                                .font(.system(size: 11, weight: .bold, design: .rounded))
-                                .lineLimit(1)
-                                .truncationMode(.tail)
+                            HStack(spacing: 2) {
+                                Image(systemName: "mappin")
+                                    .font(.system(size: 9, weight: .heavy))
+                                Text(place)
+                                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
+                            }
                         }
                     }
                     .foregroundStyle(Color(hex: 0x1E1A2B).opacity(0.7))
