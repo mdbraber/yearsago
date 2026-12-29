@@ -91,3 +91,21 @@ extension PhotoQuery {
         return days
     }
 }
+
+extension View {
+    /// The day's memories on screen for a second (a year's grid, a photo
+    /// or the slideshow) count as opening the day, for the calendar.
+    func countsAsOpeningTheDay() -> some View { modifier(OpensTheDay()) }
+}
+
+private struct OpensTheDay: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.task(id: model.date) {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled, model.memories?.years.isEmpty == false else { return }
+            model.memoryDays.markOpened(model.date)
+        }
+    }
+}

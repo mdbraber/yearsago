@@ -55,12 +55,6 @@ struct MediaPage: View {
         }
         .clipped()
         .task(id: isActive) { if isActive { await model.places.lookUp(item) } }
-        // A memory on screen for a second counts as opening its day.
-        .task(id: isActive) {
-            guard isActive else { return }
-            try? await Task.sleep(for: .seconds(1))
-            if !Task.isCancelled { model.memoryDays.markOpened(model.date) }
-        }
     }
 }
 

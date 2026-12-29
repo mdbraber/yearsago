@@ -16,6 +16,7 @@ struct RootView: View {
                             case .years(let start):
                                 YearsPagerView(startYearsAgo: start, startIndex: model.pendingItemIndex,
                                                memories: model.memories)
+                                    .countsAsOpeningTheDay()
                             case .settings: SettingsView()
                             }
                         }
@@ -30,7 +31,7 @@ struct RootView: View {
                 }
                 .fullScreenCover(item: fullScreenSheet) { sheet in
                     switch sheet {
-                    case .slideshow(let start): SlideshowView(startYearsAgo: start)
+                    case .slideshow(let start): SlideshowView(startYearsAgo: start).countsAsOpeningTheDay()
                     case .thenNow(let item): ThenNowEditor(item: item)
                     default: EmptyView()
                     }
