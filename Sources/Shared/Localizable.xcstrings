@@ -4713,34 +4713,6 @@
         }
       }
     },
-    "Small widget opens" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kleines Widget öffnet"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "El widget pequeño abre"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le petit widget ouvre"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Kleine widget opent"
-          }
-        }
-      }
-    },
     "Sound on" : {
       "localizations" : {
         "de" : {

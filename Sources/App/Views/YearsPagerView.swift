@@ -558,8 +558,13 @@ struct MosaicView: View {
                         .fixedSize()
                     Spacer(minLength: 0)
                     if let places {
-                        Text(places).foregroundStyle(Palette.muted)
-                            .lineLimit(1).truncationMode(.tail)
+                        HStack(spacing: 3) {
+                            Image(systemName: "mappin")
+                                .font(.system(size: 11, weight: .heavy))
+                            Text(places)
+                                .lineLimit(1).truncationMode(.tail)
+                        }
+                        .foregroundStyle(Palette.muted)
                     }
                 }
                 .font(.system(size: 13, weight: .heavy, design: .rounded))

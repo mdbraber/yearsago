@@ -55,6 +55,9 @@ final class AppModel {
     var sheet: Sheet?
     /// Opens this item (index within its year) when the year page appears.
     var pendingItemIndex: Int?
+    /// A photo to put in front of the start screen's stack (tapped in the
+    /// small widget), until the app goes to the background.
+    var frontPhotoID: String?
     #if DEBUG
     /// Screenshots only: a library photo to use as the "now" picture in Then & Now.
     var demoNowItem: MemoryItem?
@@ -314,7 +317,9 @@ final class AppModel {
         sheet = nil
         switch url.host() {
         case "today":
-            show(date: Self.today)
+            // From the small widget: its photo goes in front of the stack.
+            if let key = query(url, "date"), let day = Date.fromDayKey(key) { show(date: day) } else { show(date: Self.today) }
+            frontPhotoID = query(url, "front")
         case "date":
             if let key = parts.first, let day = Date.fromDayKey(key) { show(date: day) }
         case "year":

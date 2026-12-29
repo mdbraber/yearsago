@@ -43,6 +43,15 @@ nonisolated enum WidgetLink {
         return c.url ?? URL(string: "yearsago://today")!
     }
 
+    /// The start screen with this photo in front of the stack.
+    static func front(_ photo: WidgetPhoto, day: Date) -> URL {
+        var c = URLComponents()
+        c.scheme = "yearsago"; c.host = "today"
+        c.queryItems = [URLQueryItem(name: "front", value: photo.id),
+                        URLQueryItem(name: "date", value: dayKey(day))]
+        return c.url ?? URL(string: "yearsago://today")!
+    }
+
     /// One year of a day.
     static func year(_ yearsAgo: Int, day: Date) -> URL {
         URL(string: "yearsago://year/\(yearsAgo)?date=\(dayKey(day))")!

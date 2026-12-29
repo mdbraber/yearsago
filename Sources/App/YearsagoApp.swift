@@ -26,7 +26,9 @@ struct YearsagoApp: App {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active: model.becameActive()
-            case .background: BackgroundRefresh.schedule()
+            case .background:
+                model.frontPhotoID = nil
+                BackgroundRefresh.schedule()
             default: break
             }
         }

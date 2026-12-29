@@ -70,9 +70,19 @@ struct TodayView: View {
         }
     }
 
+    /// The photo tapped in the widget in front, the others after it.
+    private static func withFront(_ id: String?, in memories: DayMemories?,
+                                  _ picks: [(group: YearGroup, item: MemoryItem)]) -> [(group: YearGroup, item: MemoryItem)] {
+        guard let id, let memories,
+              let group = memories.years.first(where: { $0.items.contains { $0.id == id } }),
+              let item = group.items.first(where: { $0.id == id }) else { return picks }
+        return Array(([(group: group, item: item)] + picks.filter { $0.item.id != id }).prefix(3))
+    }
+
     @ViewBuilder
     private func content(_ memories: DayMemories?) -> some View {
-        let picks = memories?.highlightPicks(isFavourite: model.isFavourite, round: model.startRound) ?? []
+        let picks = Self.withFront(model.frontPhotoID, in: memories,
+                                   memories?.highlightPicks(isFavourite: model.isFavourite, round: model.startRound) ?? [])
         // Tapping the stack opens the front photo.
         let start = picks.first?.group.yearsAgo ?? memories?.years.first?.yearsAgo ?? 1
         let startIndex = picks.first.flatMap { pick in pick.group.items.firstIndex { $0.id == pick.item.id } }
