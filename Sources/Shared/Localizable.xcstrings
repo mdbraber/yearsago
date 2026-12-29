@@ -1571,6 +1571,34 @@
         }
       }
     },
+    "Every day, YearsAgo shows the photos and videos you took on this day in earlier years." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YearsAgo zeigt dir jeden Tag die Fotos und Videos, die du an diesem Tag in früheren Jahren gemacht hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada día, YearsAgo muestra las fotos y vídeos que hiciste este día en años anteriores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque jour, YearsAgo montre les photos et vidéos prises ce jour-là les années précédentes."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YearsAgo laat elke dag de foto's en video's zien die je op deze dag in eerdere jaren maakte."
+          }
+        }
+      }
+    },
     "Favourites" : {
       "localizations" : {
         "de" : {
@@ -1655,6 +1683,34 @@
         }
       }
     },
+    "Get started" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los geht’s"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empezar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "C’est parti"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aan de slag"
+          }
+        }
+      }
+    },
     "Get the shortcut" : {
       "localizations" : {
         "de" : {
@@ -1707,6 +1763,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kop"
+          }
+        }
+      }
+    },
+    "Help" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hilfe"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ayuda"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aide"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hulp"
           }
         }
       }
@@ -1963,6 +2047,62 @@
         }
       }
     },
+    "Jump to a year" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu einem Jahr springen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir a un año"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à une année"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spring naar een jaar"
+          }
+        }
+      }
+    },
+    "Keep and share" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behalten und teilen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guardar y compartir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Garder et partager"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewaren en delen"
+          }
+        }
+      }
+    },
     "LIVE" : {
       "localizations" : {
         "de" : {
@@ -2215,6 +2355,34 @@
         }
       }
     },
+    "Look back from another day" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von einem anderen Tag zurückblicken"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mira atrás desde otro día"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regarder en arrière depuis un autre jour"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kijk terug vanaf een andere dag"
+          }
+        }
+      }
+    },
     "Looking back…" : {
       "localizations" : {
         "de" : {
@@ -2435,6 +2603,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Geluid uit"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weiter"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siguiente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivant"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volgende"
           }
         }
       }
@@ -2973,6 +3169,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ollie, de hond van YearsAgo"
+          }
+        }
+      }
+    },
+    "On a photo, tap the right side to go on and the left side to go back. Tap the middle, or swipe up, to go back to the grid." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf einem Foto rechts, um weiterzugehen, und links, um zurückzugehen. Tippe in die Mitte oder wische nach oben, um zum Raster zurückzukehren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En una foto, toca la derecha para avanzar y la izquierda para volver. Toca el centro, o desliza hacia arriba, para volver a la cuadrícula."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur une photo, touchez à droite pour avancer et à gauche pour revenir. Touchez au milieu, ou balayez vers le haut, pour revenir à la grille."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op een foto rechts om verder te gaan en links om terug te gaan. Tik in het midden, of veeg omhoog, om terug te gaan naar het raster."
           }
         }
       }
@@ -4237,6 +4461,34 @@
         }
       }
     },
+    "Show the walkthrough" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einführung zeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ver la presentación"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revoir la présentation"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rondleiding tonen"
+          }
+        }
+      }
+    },
     "Shows all years" : {
       "localizations" : {
         "de" : {
@@ -4345,6 +4597,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naast elkaar"
+          }
+        }
+      }
+    },
+    "Skip" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Überspringen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Omitir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Overslaan"
           }
         }
       }
@@ -4573,6 +4853,62 @@
         }
       }
     },
+    "Swipe left for the next photo. Last year comes one photo at a time, older years as a grid." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische nach links für das nächste Foto. Letztes Jahr kommt Foto für Foto, ältere Jahre als Raster."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza a la izquierda para la siguiente foto. El año pasado va foto a foto; los años anteriores, en cuadrícula."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Balayez vers la gauche pour la photo suivante. L’an dernier défile photo par photo, les années plus anciennes en grille."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veeg naar links voor de volgende foto. Vorig jaar zie je foto voor foto, oudere jaren als raster."
+          }
+        }
+      }
+    },
+    "Swipe through the years" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wische durch die Jahre"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desliza por los años"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Faites défiler les années"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veeg door de jaren"
+          }
+        }
+      }
+    },
     "Switch camera" : {
       "localizations" : {
         "de" : {
@@ -4629,6 +4965,90 @@
         }
       }
     },
+    "Tap the heart to keep a favourite, share a photo as a card, retake it with Then & Now, and add the widget to your Home Screen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf das Herz für einen Favoriten, teile ein Foto als Karte, mach es mit Damals & Heute neu und lege das Widget auf deinen Home-Bildschirm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el corazón para guardar un favorito, comparte una foto como tarjeta, repítela con Antes y Ahora, y añade el widget a tu pantalla de inicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez le cœur pour garder un favori, partagez une photo en carte, refaites-la avec Avant & Maintenant, et ajoutez le widget à l’écran d’accueil."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik op het hartje voor een favoriet, deel een foto als kaart, maak hem opnieuw met Toen & Nu, en zet de widget op je beginscherm."
+          }
+        }
+      }
+    },
+    "Tap the year at the top for a list of all the years, and the start screen." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe oben auf das Jahr für eine Liste aller Jahre und den Startbildschirm."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca el año arriba para ver todos los años y la pantalla de inicio."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez l’année en haut pour la liste de toutes les années et l’écran d’accueil."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik bovenaan op het jaar voor een lijst van alle jaren en het beginscherm."
+          }
+        }
+      }
+    },
+    "Tap to move on" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen zum Weitergehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca para avanzar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez pour avancer"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik om verder te gaan"
+          }
+        }
+      }
+    },
     "Tapping opens" : {
       "localizations" : {
         "de" : {
@@ -4681,6 +5101,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tikken op de foto opent"
+          }
+        }
+      }
+    },
+    "The calendar picks another day. A full circle means you've seen all its photos this year, a ring that you've seen some." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Kalender wählst du einen anderen Tag. Ein voller Kreis heißt, du hast dieses Jahr alle Fotos gesehen, ein Ring, dass du einige gesehen hast."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El calendario elige otro día. Un círculo lleno significa que este año has visto todas sus fotos; un anillo, que has visto algunas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le calendrier choisit un autre jour. Un cercle plein signifie que vous avez vu toutes ses photos cette année, un anneau que vous en avez vu certaines."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met de kalender kies je een andere dag. Een volle cirkel betekent dat je dit jaar alle foto's hebt gezien, een ring dat je er een paar hebt gezien."
           }
         }
       }
@@ -4849,6 +5297,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Toen en Nu: maak deze foto opnieuw"
+          }
+        }
+      }
+    },
+    "This day, years ago" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Tag, vor Jahren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este día, hace años"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce jour, il y a des années"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze dag, jaren geleden"
           }
         }
       }

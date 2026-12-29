@@ -94,6 +94,12 @@ struct SettingsView: View {
             }
 
             Section {
+                Button("Show the walkthrough") { model.sheet = .walkthrough }
+            } header: {
+                Text("Help")
+            }
+
+            Section {
                 Text("YearsAgo has no account and no servers. Your photos and everything it learns about them stay on your iPhone.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)

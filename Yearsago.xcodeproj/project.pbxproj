@@ -47,6 +47,7 @@
 		CCC6EDBB777506F9C6C5DD89 /* SwipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F84BBC17C55E84B87859987 /* SwipeTests.swift */; };
 		CF1706F90BF7249E6B9C36A3 /* YearsagoWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CDA99ECF41D7BEB381C4261 /* YearsagoWidget.swift */; };
 		CF7837CAAAB534F346FC26A4 /* ThenNowEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07B7302DF5CB029398AADCA5 /* ThenNowEditor.swift */; };
+		E61AFB78CDFC90880CA822FE /* Walkthrough.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1CD94210790E01C1AD1BA5C /* Walkthrough.swift */; };
 		F661A16AAAA527704731740A /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158F5C8EE86B849190C58695 /* Palette.swift */; };
 		F6AB716B00C8CF9800A26B90 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C9FA79FA8A396D5F4471923 /* Models.swift */; };
 		F73691EFDB68BBB0CEB1DC49 /* DayCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70BDE520970E46AD1EBEC528 /* DayCache.swift */; };
@@ -127,6 +128,7 @@
 		DA0276DD0DF6B3468FD61DC6 /* Site.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Site.xcconfig; sourceTree = "<group>"; };
 		DBE9082186D8C9A8E0E77255 /* Sharing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sharing.swift; sourceTree = "<group>"; };
 		DC26A079439A5FDDF7A850BE /* WipeVideoMaker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WipeVideoMaker.swift; sourceTree = "<group>"; };
+		E1CD94210790E01C1AD1BA5C /* Walkthrough.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Walkthrough.swift; sourceTree = "<group>"; };
 		E551FDFC9D08C2F8BEEC21EA /* ImageAnalysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageAnalysis.swift; sourceTree = "<group>"; };
 		EDB47F6208A3470CE1ED15D0 /* WidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshot.swift; sourceTree = "<group>"; };
 		FAE3BDD8D40378D5BB0B0E6E /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
@@ -223,6 +225,7 @@
 				11BD1F4F64F9C63907219A22 /* Sheets.swift */,
 				9CFC70A6A38F891F3237891A /* SlideshowView.swift */,
 				52A77987606113061D8DEDD9 /* TodayView.swift */,
+				E1CD94210790E01C1AD1BA5C /* Walkthrough.swift */,
 				B7712E7FE9B570937CAA0D99 /* YearsPagerView.swift */,
 			);
 			path = Views;
@@ -443,6 +446,7 @@
 				66C0E98D3682D76737EAA378 /* ThenNowCard.swift in Sources */,
 				CF7837CAAAB534F346FC26A4 /* ThenNowEditor.swift in Sources */,
 				1844B69407E0999B95F8E08A /* TodayView.swift in Sources */,
+				E61AFB78CDFC90880CA822FE /* Walkthrough.swift in Sources */,
 				551863E1F9259020B46BDA08 /* WidgetSnapshot.swift in Sources */,
 				05E62259513B68138ABBAD9D /* WipeVideoMaker.swift in Sources */,
 				73E0C05BC6741B8EC47E60A9 /* YearsPagerView.swift in Sources */,
@@ -539,7 +543,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "$(YA_TEAM)";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -555,7 +559,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.1.11;
+				MARKETING_VERSION = 0.1.12;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -653,7 +657,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 35;
+				CURRENT_PROJECT_VERSION = 36;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "$(YA_TEAM)";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -675,7 +679,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.1.11;
+				MARKETING_VERSION = 0.1.12;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

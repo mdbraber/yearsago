@@ -298,4 +298,22 @@ final class SwipeTests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
         XCTAssertTrue(onScreen("Watch everything"), "the middle goes back, like swiping up")
     }
+
+    func testWalkthroughFromSettings() {
+        open("yearsago://settings")
+        let button = app.buttons["Show the walkthrough"].firstMatch
+        for _ in 0..<6 where !button.isHittable { app.swipeUp() }
+        button.tap()
+        XCTAssertTrue(onScreen("This day, years ago", timeout: 5), "first page")
+        for n in 1...6 {
+            sleep(2)
+            let shot = XCTAttachment(screenshot: app.screenshot())
+            shot.name = "walkthrough-\(n)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            if n < 6 { app.buttons["Next"].tap() }
+        }
+        app.buttons["Get started"].tap()
+        XCTAssertTrue(onScreen("Show the walkthrough"), "back in Settings")
+    }
 }

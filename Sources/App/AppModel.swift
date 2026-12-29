@@ -14,6 +14,7 @@ enum Sheet: Identifiable {
     case thenNow(MemoryItem)
     case hideFromAlbum(MemoryItem)
     case photoMap(MemoryItem)
+    case walkthrough
 
     var id: String {
         switch self {
@@ -23,6 +24,7 @@ enum Sheet: Identifiable {
         case .thenNow(let item): "thennow-\(item.id)"
         case .hideFromAlbum(let item): "album-\(item.id)"
         case .photoMap(let item): "map-\(item.id)"
+        case .walkthrough: "walkthrough"
         }
     }
 }
@@ -334,6 +336,8 @@ final class AppModel {
             sheet = .places
         case "calendar":
             sheet = .calendar
+        case "walkthrough":
+            sheet = .walkthrough
         case "theme":
             if let name = parts.first, let kind = ThemeKind(rawValue: name) { settings.theme = kind }
         case "thennow":

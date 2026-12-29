@@ -34,10 +34,19 @@ struct RootView: View {
                     switch sheet {
                     case .slideshow(let start): SlideshowView(startYearsAgo: start).countsAsOpeningTheDay()
                     case .thenNow(let item): ThenNowEditor(item: item)
+                    case .walkthrough: Walkthrough()
                     default: EmptyView()
                     }
                 }
                 .onChange(of: model.library.changeCount) { model.reload() }
+                // The first time: a short tour (not when a screen is opened
+                // from the command line, as the tests do).
+                .task {
+                    guard !UserDefaults.standard.bool(forKey: Walkthrough.seenKey),
+                          UserDefaults.standard.string(forKey: "YALink") == nil else { return }
+                    try? await Task.sleep(for: .milliseconds(600))
+                    model.sheet = .walkthrough
+                }
                 .onChange(of: model.settings.filterSignature) { model.reload() }
             case .notDetermined:
                 WelcomeView()
@@ -65,7 +74,7 @@ struct RootView: View {
     private var fullScreenSheet: Binding<Sheet?> {
         Binding {
             switch model.sheet {
-            case .slideshow, .thenNow: model.sheet
+            case .slideshow, .thenNow, .walkthrough: model.sheet
             default: nil
             }
         } set: { model.sheet = $0 }
