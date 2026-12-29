@@ -164,13 +164,13 @@ private struct OpensTheDay: ViewModifier {
 }
 
 extension View {
-    /// A photo or video on screen for a moment counts as watched, for the
-    /// calendar's progress rings (short, so tapping quickly through counts).
+    /// A photo or video on screen counts as watched, for the calendar's
+    /// progress rings.
     func watchedForTheCalendar(_ item: MemoryItem, when active: Bool = true) -> some View {
         modifier(WatchesItem(ids: [item.id], active: active))
     }
 
-    /// A year's grid on screen for a moment counts as watching all of it.
+    /// A year's grid on screen counts as watching all of it.
     func watchedForTheCalendar(_ items: [MemoryItem], when active: Bool) -> some View {
         modifier(WatchesItem(ids: items.map(\.id), active: active))
     }
@@ -182,11 +182,9 @@ private struct WatchesItem: ViewModifier {
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.task(id: "\(ids.first ?? "")-\(ids.count)-\(active)") {
-            guard active else { return }
-            try? await Task.sleep(for: .milliseconds(400))
-            guard !Task.isCancelled else { return }
-            model.memoryDays.markWatched(ids, on: model.date)
+        // As soon as it's on screen: a quick swipe past still saw it.
+        content.onChange(of: active, initial: true) { _, active in
+            if active { model.memoryDays.markWatched(ids, on: model.date) }
         }
     }
 }
