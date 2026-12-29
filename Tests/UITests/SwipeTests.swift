@@ -214,4 +214,26 @@ final class SwipeTests: XCTestCase {
         start.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(onScreen("Watch everything"), "back on the start screen")
     }
+
+    func testCalendarShowsOpenedDays() {
+        // Looking at a photo for a second counts as opening today.
+        open("yearsago://year/1")
+        XCTAssertTrue(onScreen("1 of ", timeout: 15))
+        sleep(2)
+        app.terminate()
+        open("yearsago://today")
+        app.buttons["Pick a date"].firstMatch.tap()
+        XCTAssertTrue(onScreen("Not opened yet", timeout: 5), "legend under the month")
+        let today = Date.now.formatted(.dateTime.day().month(.wide))
+        XCTAssertTrue(onScreen("\(today), opened", timeout: 15), "today is marked opened")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "calendar"
+        shot.lifetime = .keepAlways
+        add(shot)
+        // Tapping a day opens it at once.
+        app.buttons["Next month"].tap()
+        XCTAssertTrue(onScreen("January"), "next month")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "15 January")).firstMatch.tap()
+        XCTAssertTrue(onScreen("15 January", timeout: 15), "the start screen shows that day")
+    }
 }

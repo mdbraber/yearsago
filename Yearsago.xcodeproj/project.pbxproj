@@ -24,6 +24,7 @@
 		3FE5E6CA6BB23429B73A4AFA /* Sharing.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBE9082186D8C9A8E0E77255 /* Sharing.swift */; };
 		43039A980EE0AA4716F377C1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 169AE7311340FE44ECC36E8A /* Assets.xcassets */; };
 		483F5D73F6C6C3EFEB25557C /* CameraController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6838F79049E6E3E9ED56F7EA /* CameraController.swift */; };
+		500BB2DBE722508486595CB5 /* MemoryDays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 343645BBD9A880B893283B86 /* MemoryDays.swift */; };
 		551863E1F9259020B46BDA08 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB47F6208A3470CE1ED15D0 /* WidgetSnapshot.swift */; };
 		5B520C80EED50D94EA97A8E8 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81BFC5FF29218DE5B176F5D /* Components.swift */; };
 		65E844F0DD1085C799E50A47 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158F5C8EE86B849190C58695 /* Palette.swift */; };
@@ -95,6 +96,7 @@
 		1CDA99ECF41D7BEB381C4261 /* YearsagoWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YearsagoWidget.swift; sourceTree = "<group>"; };
 		297868B841929D3B81AE9A3E /* PhotoLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoLibrary.swift; sourceTree = "<group>"; };
 		2FA35912B07D8B848045343F /* ThenNowCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThenNowCard.swift; sourceTree = "<group>"; };
+		343645BBD9A880B893283B86 /* MemoryDays.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDays.swift; sourceTree = "<group>"; };
 		3F84BBC17C55E84B87859987 /* SwipeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeTests.swift; sourceTree = "<group>"; };
 		476625A15E8A42FC19CB26F8 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		48AA8408EF2FC64F0A98F9B4 /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
@@ -196,6 +198,7 @@
 				E551FDFC9D08C2F8BEEC21EA /* ImageAnalysis.swift */,
 				9F630F793127D4C824B0EEBD /* ImageLoader.swift */,
 				0AFFC0E4F75A6FF52946F8C9 /* LibraryWriter.swift */,
+				343645BBD9A880B893283B86 /* MemoryDays.swift */,
 				8C9FA79FA8A396D5F4471923 /* Models.swift */,
 				297868B841929D3B81AE9A3E /* PhotoLibrary.swift */,
 				48DE1304575D6838BA6212DD /* PlaceNames.swift */,
@@ -420,6 +423,7 @@
 				181C7167A83769AA665B2F4E /* ImageLoader.swift in Sources */,
 				C5373C1D0E632E46D998AEB4 /* LibraryWriter.swift in Sources */,
 				7131037625A2270E2B4D562F /* MediaPage.swift in Sources */,
+				500BB2DBE722508486595CB5 /* MemoryDays.swift in Sources */,
 				F6AB716B00C8CF9800A26B90 /* Models.swift in Sources */,
 				BA16157C9435DB843E51DDCE /* Pager.swift in Sources */,
 				65E844F0DD1085C799E50A47 /* Palette.swift in Sources */,
@@ -531,7 +535,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 26;
+				CURRENT_PROJECT_VERSION = 27;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "$(YA_TEAM)";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -547,7 +551,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.1.2;
+				MARKETING_VERSION = 0.1.3;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -645,7 +649,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 26;
+				CURRENT_PROJECT_VERSION = 27;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "$(YA_TEAM)";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -667,7 +671,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.1.2;
+				MARKETING_VERSION = 0.1.3;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

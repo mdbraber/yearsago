@@ -30,6 +30,8 @@ final class AppModel {
     let settings = Settings()
     let library = PhotoLibrary()
     let places = PlaceNames()
+    /// Which days you've opened this year, for the calendar.
+    let memoryDays = MemoryDays()
 
     /// The day being looked back from; today unless picked in the calendar.
     var date = Calendar.current.startOfDay(for: AppModel.today)
