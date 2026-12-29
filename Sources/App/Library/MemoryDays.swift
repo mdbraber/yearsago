@@ -64,13 +64,14 @@ final class MemoryDays {
         UserDefaults.standard.set(opened.sorted(), forKey: Self.key(year))
     }
 
-    /// Notes that one photo or video of this day was watched.
-    func markWatched(_ id: String, on date: Date) {
+    /// Notes that photos or videos of this day were watched.
+    func markWatched(_ ids: [String], on date: Date) {
         markOpened(date)
         let year = startOverIfNewYear()
         let key = Self.key(date)
-        guard watched[key]?.contains(id) != true else { return }
-        watched[key, default: []].insert(id)
+        let new = Set(ids).subtracting(watched[key] ?? [])
+        guard !new.isEmpty else { return }
+        watched[key, default: []].formUnion(new)
         UserDefaults.standard.set(watched.mapValues { $0.sorted() }, forKey: Self.watchedKey(year))
     }
 
@@ -163,21 +164,26 @@ extension View {
     /// A photo or video on screen for a second counts as watched, for the
     /// calendar's progress rings.
     func watchedForTheCalendar(_ item: MemoryItem, when active: Bool = true) -> some View {
-        modifier(WatchesItem(item: item, active: active))
+        modifier(WatchesItem(ids: [item.id], active: active))
+    }
+
+    /// A year's grid on screen for a second counts as watching all of it.
+    func watchedForTheCalendar(_ items: [MemoryItem], when active: Bool) -> some View {
+        modifier(WatchesItem(ids: items.map(\.id), active: active))
     }
 }
 
 private struct WatchesItem: ViewModifier {
-    let item: MemoryItem
+    let ids: [String]
     let active: Bool
     @Environment(AppModel.self) private var model
 
     func body(content: Content) -> some View {
-        content.task(id: "\(item.id)-\(active)") {
+        content.task(id: "\(ids.first ?? "")-\(ids.count)-\(active)") {
             guard active else { return }
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled else { return }
-            model.memoryDays.markWatched(item.id, on: model.date)
+            model.memoryDays.markWatched(ids, on: model.date)
         }
     }
 }

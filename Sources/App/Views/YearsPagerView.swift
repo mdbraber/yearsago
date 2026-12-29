@@ -83,7 +83,19 @@ struct YearsPagerView: View {
                 if let page = pages.first(where: { $0.id == id }) {
                     switch page {
                     case .photo(let item, _, _):
-                        MediaPage(item: item, isActive: selection == page.id) {
+                        MediaPage(item: item, isActive: selection == page.id, onTap: { zone in
+                            switch zone {
+                            // Last year has no grid: the middle goes back to the start screen, like swiping up.
+                            case .middle: dismiss()
+                            case .forward: advance(from: page, in: pages)
+                            case .back:
+                                if let index = pages.firstIndex(of: page), index > 0 {
+                                    withAnimation(.smooth) { selection = pages[index - 1].id }
+                                } else {
+                                    dismiss()
+                                }
+                            }
+                        }) {
                             advance(from: page, in: pages)
                         }
                     case .year(let group):
@@ -428,6 +440,7 @@ struct YearPage: View {
             currentID = item.id
             withAnimation(.snappy) { showingFeed = true }
         }
+        .watchedForTheCalendar(group.items, when: isVisible && !showingFeed)
     }
 }
 
@@ -436,7 +449,7 @@ struct YearPhotoPager: View {
     /// All years: swiping past a year's last photo goes on to the next year.
     let years: [YearGroup]
     @Binding var currentID: String?
-    /// Back to the grid (tapping a photo).
+    /// Back to the grid (tapping the middle of a photo, or swiping up).
     let close: () -> Void
     @State private var selection: String
     private let items: [(item: MemoryItem, group: YearGroup, index: Int)]
@@ -453,7 +466,16 @@ struct YearPhotoPager: View {
     var body: some View {
         let current = items.firstIndex { $0.item.id == selection } ?? 0
         Pager(ids: items.map(\.item.id), selection: $selection, onSwipeVertically: close) { id, offset in
-            MediaPage(item: items[offset].item, isActive: selection == id, onTap: close) {
+            MediaPage(item: items[offset].item, isActive: selection == id, onTap: { zone in
+                switch zone {
+                case .middle: close()
+                case .forward where items.indices.contains(offset + 1):
+                    withAnimation(.smooth) { selection = items[offset + 1].item.id }
+                case .back where offset > 0:
+                    withAnimation(.smooth) { selection = items[offset - 1].item.id }
+                default: break
+                }
+            }) {
                 if items.indices.contains(offset + 1) {
                     withAnimation(.easeOut(duration: 0.25)) { selection = items[offset + 1].item.id }
                 }

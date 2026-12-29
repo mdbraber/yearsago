@@ -40,6 +40,8 @@ struct Pager<ID: Hashable, Page: View>: View {
                     if abs(i - index) <= window {
                         page(id, i)
                             .frame(width: width, height: geo.size.height)
+                            // Touches only within its own page.
+                            .contentShape(Rectangle())
                             .offset(x: CGFloat(i - index) * width + offset)
                             .transition(.identity)
                     }

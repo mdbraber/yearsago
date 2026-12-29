@@ -283,4 +283,18 @@ final class SwipeTests: XCTestCase {
         sleep(4)
         XCTAssertTrue(add.exists, "and that stays too")
     }
+
+    func testTappingTheSidesAndMiddleOfAPhoto() {
+        open("yearsago://year/1")
+        XCTAssertTrue(onScreen("1 of 8", timeout: 15))
+        sleep(1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.45)).tap()
+        XCTAssertTrue(onScreen("2 of 8"), "the right side goes on")
+        sleep(1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.45)).tap()
+        XCTAssertTrue(onScreen("1 of 8"), "the left side goes back")
+        sleep(1)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
+        XCTAssertTrue(onScreen("Watch everything"), "the middle goes back, like swiping up")
+    }
 }

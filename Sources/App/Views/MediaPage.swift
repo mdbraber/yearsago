@@ -12,13 +12,16 @@ struct MediaPage: View {
     let isActive: Bool
     /// Pages further away show nothing and load nothing.
     var isNear = true
-    /// What tapping a photo does (videos keep tap to pause).
-    var onTap: (() -> Void)?
+    /// What tapping a photo does, by where it's tapped: the left side goes
+    /// back, the right side on, the middle back to the overview (videos
+    /// keep the middle for pause).
+    var onTap: ((TapZone) -> Void)?
     let onFinished: () -> Void
 
     @Environment(AppModel.self) private var model
     @Environment(\.pagerIsSwiping) private var pagerIsSwiping
     @State private var backdrop: UIImage?
+    @State private var width: CGFloat = 1
 
     var body: some View {
         if isNear { content } else { Color.black }
@@ -35,6 +38,8 @@ struct MediaPage: View {
                 }
                 .overlay(Color.black.opacity(0.3))
                 .clipped()
+                // It spills past the page; the photo next door must not take taps here.
+                .allowsHitTesting(false)
                 .task(id: item.id) {
                     backdrop = await ImageLoader.backdrop(for: item.asset)
                 }
@@ -42,20 +47,71 @@ struct MediaPage: View {
                 switch item.kind {
                 case .photo:
                     PhotoView(item: item)
+                        .pinchToZoom()
                         .contentShape(Rectangle())
-                        .onTapGesture { if !pagerIsSwiping { onTap?() } }
+                        .onTapGesture(coordinateSpace: .local) { tapped(at: $0) }
                 case .livePhoto:
                     LivePhotoContent(item: item, isActive: isActive)
+                        .pinchToZoom()
                         .contentShape(Rectangle())
-                        .onTapGesture { if !pagerIsSwiping { onTap?() } }
-                case .video: VideoContent(item: item, isActive: isActive, onFinished: onFinished)
+                        .onTapGesture(coordinateSpace: .local) { tapped(at: $0) }
+                case .video:
+                    VideoContent(item: item, isActive: isActive, onFinished: onFinished)
+                        // The sides go back and on; the middle is the video's.
+                        .overlay {
+                            HStack(spacing: 0) {
+                                Color.clear.contentShape(Rectangle())
+                                    .onTapGesture { if !pagerIsSwiping { onTap?(.back) } }
+                                    .frame(width: width / 4)
+                                Spacer().allowsHitTesting(false)
+                                Color.clear.contentShape(Rectangle())
+                                    .onTapGesture { if !pagerIsSwiping { onTap?(.forward) } }
+                                    .frame(width: width / 4)
+                            }
+                            .padding(.vertical, 140)
+                        }
                 }
             }
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = max($0, 1) }
             .padding(.vertical, item.kind == .video ? 0 : 0)
         }
         .clipped()
         .task(id: isActive) { if isActive { await model.places.lookUp(item) } }
         .watchedForTheCalendar(item, when: isActive)
+    }
+}
+
+extension MediaPage {
+    private func tapped(at point: CGPoint) {
+        guard !pagerIsSwiping else { return }
+        let x = point.x / width
+        onTap?(x < 0.3 ? .back : x > 0.7 ? .forward : .middle)
+    }
+}
+
+/// Where a photo was tapped.
+enum TapZone { case back, middle, forward }
+
+extension View {
+    /// Pinch to look closer; the photo springs back when you let go, so
+    /// swiping keeps working.
+    func pinchToZoom() -> some View { modifier(PinchToZoom()) }
+}
+
+private struct PinchToZoom: ViewModifier {
+    @GestureState private var zoom: CGFloat = 1
+    @State private var anchor: UnitPoint = .center
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(zoom, anchor: anchor)
+            .zIndex(zoom > 1 ? 1 : 0)
+            .animation(.spring(duration: 0.3), value: zoom)
+            .simultaneousGesture(
+                MagnifyGesture()
+                    .updating($zoom) { value, zoom, _ in zoom = min(max(value.magnification, 1), 5) }
+                    .onChanged { anchor = $0.startAnchor }
+            )
     }
 }
 
