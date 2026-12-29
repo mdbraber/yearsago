@@ -254,7 +254,8 @@ struct PolaroidStack: View {
         ZStack {
             ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
                 let slot = (index + shuffle) % max(items.count, 1)
-                Polaroid(item: item)
+                // Only the photo on top says its year and place.
+                Polaroid(item: item, captioned: slot == 0)
                     .rotationEffect(.degrees(tilts[slot]))
                     .offset(offsets[slot])
                     .zIndex(Double(items.count - slot))
@@ -264,7 +265,10 @@ struct PolaroidStack: View {
 }
 
 struct Polaroid: View {
+    @Environment(AppModel.self) private var model
     let item: MemoryItem
+    /// Shows the year and place under the photo.
+    var captioned = true
     static let thumbnailSize = CGSize(width: 170, height: 190)
 
     var body: some View {
@@ -274,12 +278,24 @@ struct Polaroid: View {
             .padding(9)
             .padding(.bottom, 26)
             .background(Color.white, in: RoundedRectangle(cornerRadius: 6))
-            .overlay(alignment: .bottomLeading) {
-                Text(item.date.formatted(.dateTime.year()))
-                    .font(.system(size: 13, weight: .heavy, design: .rounded))
+            .overlay(alignment: .bottom) {
+                if captioned {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(item.date.formatted(.dateTime.year()))
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                        Spacer(minLength: 0)
+                        if let place = model.places.name(for: item) {
+                            Text(place)
+                                .font(.system(size: 11, weight: .bold, design: .rounded))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                    }
                     .foregroundStyle(Color(hex: 0x1E1A2B).opacity(0.7))
-                    .padding(.leading, 12)
+                    .padding(.horizontal, 12)
                     .padding(.bottom, 7)
+                    .task(id: item.id) { await model.places.lookUp(item) }
+                }
             }
             .shadow(color: .black.opacity(0.18), radius: 14, y: 8)
     }
