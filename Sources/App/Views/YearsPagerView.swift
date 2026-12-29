@@ -87,10 +87,14 @@ struct YearsPagerView: View {
                             switch zone {
                             // Last year has no grid: the middle goes back to the start screen, like swiping up.
                             case .middle: dismiss()
-                            case .forward: advance(from: page, in: pages)
+                            // Tapping swaps the photo at once; swiping slides.
+                            case .forward:
+                                if let index = pages.firstIndex(of: page), pages.indices.contains(index + 1) {
+                                    swap { selection = pages[index + 1].id }
+                                }
                             case .back:
                                 if let index = pages.firstIndex(of: page), index > 0 {
-                                    withAnimation(.smooth) { selection = pages[index - 1].id }
+                                    swap { selection = pages[index - 1].id }
                                 } else {
                                     dismiss()
                                 }
@@ -469,10 +473,11 @@ struct YearPhotoPager: View {
             MediaPage(item: items[offset].item, isActive: selection == id, onTap: { zone in
                 switch zone {
                 case .middle: close()
+                // Tapping swaps the photo at once; swiping slides.
                 case .forward where items.indices.contains(offset + 1):
-                    withAnimation(.smooth) { selection = items[offset + 1].item.id }
+                    swap { selection = items[offset + 1].item.id }
                 case .back where offset > 0:
-                    withAnimation(.smooth) { selection = items[offset - 1].item.id }
+                    swap { selection = items[offset - 1].item.id }
                 default: break
                 }
             }) {
@@ -736,3 +741,10 @@ struct MosaicView: View {
     }
 }
 
+
+/// Changes the photo on screen without sliding.
+func swap(_ change: () -> Void) {
+    var transaction = Transaction()
+    transaction.disablesAnimations = true
+    withTransaction(transaction, change)
+}
