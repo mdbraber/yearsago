@@ -98,6 +98,25 @@ final class MemoryDays {
 
     func isOpened(month: Int, day: Int) -> Bool { opened.contains(Self.key(month: month, day: day)) }
 
+    #if DEBUG
+    /// Screenshots only: this month's earlier days, watched in full or in part.
+    func fillWithExamples(today: Date) {
+        let calendar = Calendar.current
+        let day = calendar.component(.day, from: today)
+        let month = calendar.component(.month, from: today)
+        let shares: [Double] = [1, 1, 0.5, 1, 0.25, 1, 1, 0.75, 1, 0, 1, 1, 0.6, 1, 1, 0.3]
+        for d in 1..<day {
+            let share = shares[d % shares.count]
+            guard share > 0 else { continue }
+            let key = Self.key(month: month, day: d)
+            opened.insert(key)
+            let ids = (0..<8).map { "example-\(key)-\($0)" }
+            dayItems[key] = Dictionary(uniqueKeysWithValues: ids.map { ($0, 1) })
+            watched[key] = Set(ids.prefix(Int((share * 8).rounded())))
+        }
+    }
+    #endif
+
     /// Nil while still reading the library.
     func hasMemories(month: Int, day: Int) -> Bool? {
         withMemories.map { $0.contains(Self.key(month: month, day: day)) }

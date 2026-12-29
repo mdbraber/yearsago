@@ -340,7 +340,19 @@ final class AppModel {
         case "places":
             sheet = .places
         case "calendar":
+            #if DEBUG
+            // Screenshots: some days watched in full, some in part.
+            if parts.first == "demo" { memoryDays.fillWithExamples(today: Self.today) }
+            #endif
             sheet = .calendar
+        case "map":
+            // yearsago://map/1/3: where photo 3 of last year was taken.
+            let yearsAgo = parts.first.flatMap(Int.init) ?? 1
+            let index = parts.dropFirst().first.flatMap(Int.init) ?? 0
+            if let items = memories?.group(yearsAgo: yearsAgo)?.items, items.indices.contains(index) {
+                Task { await places.lookUp(items[index]) }
+                sheet = .photoMap(items[index])
+            }
         case "walkthrough":
             sheet = .walkthrough
         case "theme":

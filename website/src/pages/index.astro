@@ -9,17 +9,20 @@ import thenNow from '../assets/then-now.jpg';
 import places from '../assets/places.jpg';
 import widget from '../assets/widget.jpg';
 import shareCard from '../assets/share-card.jpg';
+import calendar from '../assets/calendar.jpg';
+import photoMap from '../assets/photo-map.jpg';
 
 const blocks = [
+	// In each block the first text goes with the back phone, the second with the front one.
 	{
 		parts: [
 			{ t: 'Every earlier year as a grid', d: [
-				'See the whole day at once and tap a photo to see it full screen.',
+				'See a whole year of this day at once and tap a photo to see it full screen. Swipe down to go back: from a photo to its grid, and from the grid to the start screen.',
 				'Screenshots and receipts are left out, and a burst of near-identical shots shows as one.',
 			] },
 			{ t: 'Last year, one photo at a time', d: [
-				'Start with what you took on this day last year, and keep swiping through every year before it.',
-				'Videos and Live Photos play as you go.',
+				'Start with what you took on this day last year and swipe on through every year before it. Videos and Live Photos play as you go.',
+				'Tap the right side for the next photo and the left side for the one before. Pinch to look closer.',
 			] },
 		],
 		front: { img: lastYear, alt: 'A dog in the snow, one year ago' },
@@ -28,24 +31,35 @@ const blocks = [
 	{
 		parts: [
 			{ t: 'Where you were', d: [
-				'A map shows the places from this day across the years, and each photo shows where it was taken.',
+				'A map shows the places from this day across the years.',
+				'Tap the place on a photo to see the exact spot on a map, with its street address and what\'s there, such as a café, a museum or a park.',
+			] },
+		],
+		front: { img: photoMap, alt: 'A map with the exact spot a photo was taken and its address' },
+		back: { img: places, alt: 'A map of the places from this day' },
+	},
+	{
+		parts: [
+			{ t: 'Any day of the year', d: [
+				'Pick another day in the calendar to look back from it. The calendar covers the past year, so tomorrow is a year back.',
+				'A full circle marks the days you\'ve seen everything from this year, a ring the days you\'ve seen part of.',
 			] },
 			{ t: 'Then & Now', d: [
 				'Take the same photo again today and put the two side by side, one above the other, or in a short video that wipes from then to now.',
 			] },
 		],
 		front: { img: thenNow, alt: 'Then & Now: an old photo next to a new one' },
-		back: { img: places, alt: 'A map of the places from this day' },
+		back: { img: calendar, alt: 'The calendar, with circles for the days already seen' },
 	},
 	{
 		parts: [
 			{ t: 'On your Home Screen', d: [
-				'Widgets in three sizes show the photos from this day in earlier years, a different one every 15 minutes. Tap a photo or a year to open it.',
+				'Widgets in three sizes show the photos from this day in earlier years, a different one every 15 minutes, in the app\'s style or one of your choice. Tap the photo for the start screen, or its label for that photo.',
 				'On days without memories they show the same week in earlier years, or when the next memories are. Also on the Lock Screen.',
 				'A reminder comes only on days that have photos.',
 			] },
 			{ t: 'Share a memory', d: [
-				'Send a photo as it is, or as a card that says how many years ago it was, with your own message and the place.',
+				'Send a photo as it is, or as a card that says how many years ago it was, with your own message and the place, in the style you like.',
 			] },
 		],
 		front: { img: shareCard, alt: 'A share card: 1 year ago, with a message and the place' },
@@ -55,7 +69,9 @@ const blocks = [
 const more = [
 	'Favourites get the heart in Apple Photos too.',
 	'A slideshow of the day, also on your TV with AirPlay.',
-	'In English, Dutch, German, French and Spanish, in light and dark mode.',
+	'A short tour shows the gestures when you first open the app, and again from Settings.',
+	'Four styles, from bright colours to bold outlines, in light and dark mode.',
+	'In English, Dutch, German, French and Spanish.',
 ];
 ---
 <Base>
