@@ -3,9 +3,8 @@ import SwiftUI
 
 /// Pick another day to look back from, a month at a time, over the past
 /// twelve months: later days have no photos yet, so tomorrow is reached by
-/// going back a year. Days you've opened this year are filled in, days with
-/// memories you haven't opened yet have a ring, and days without memories
-/// or still to come are faded.
+/// going back a year. Days you've opened this year are filled in; days
+/// without memories or still to come are faded.
 struct CalendarSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(Settings.self) private var settings
@@ -109,15 +108,9 @@ struct CalendarSheet: View {
     }
 
     private var legend: some View {
-        HStack(spacing: 16) {
-            HStack(spacing: 6) {
-                Circle().fill(DayCell.color).frame(width: 12, height: 12)
-                Text("Opened")
-            }
-            HStack(spacing: 6) {
-                Circle().strokeBorder(DayCell.color, lineWidth: 2).frame(width: 12, height: 12)
-                Text("Not opened yet")
-            }
+        HStack(spacing: 6) {
+            Circle().fill(DayCell.color).frame(width: 12, height: 12)
+            Text("Opened")
         }
         .font(.system(size: 13, weight: .bold, design: .rounded))
         .foregroundStyle(Palette.muted)
@@ -187,8 +180,7 @@ private struct DayCell: View {
                 .background {
                     switch look {
                     case .opened: Circle().fill(Self.color)
-                    case .notOpened: Circle().strokeBorder(Self.color, lineWidth: 2)
-                    case .empty, .unknown, .unavailable: EmptyView()
+                    case .notOpened, .empty, .unknown, .unavailable: EmptyView()
                     }
                 }
                 // The day being looked back from: a ring around it.

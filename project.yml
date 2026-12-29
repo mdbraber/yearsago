@@ -11,8 +11,8 @@ settings:
   base:
     DEVELOPMENT_TEAM: $(YA_TEAM)
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "0.1.6"
-    CURRENT_PROJECT_VERSION: "30"
+    MARKETING_VERSION: "0.1.7"
+    CURRENT_PROJECT_VERSION: "31"
     GENERATE_INFOPLIST_FILE: YES
     SWIFT_VERSION: "6.0"
     # Everything runs on the main actor unless marked otherwise; background
