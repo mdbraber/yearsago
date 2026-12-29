@@ -162,7 +162,7 @@ private struct DayCell: View {
     var body: some View {
         Button(action: action) {
             Text(date.formatted(.dateTime.day()))
-                .font(.system(size: 17, weight: isShown ? .black : .bold, design: .rounded))
+                .font(.system(size: 17, weight: isToday ? .black : .bold, design: .rounded))
                 .monospacedDigit()
                 .foregroundStyle(textColor)
                 .frame(width: 40, height: 40)
@@ -172,9 +172,18 @@ private struct DayCell: View {
                     case .notOpened, .empty, .unknown, .unavailable: EmptyView()
                     }
                 }
-                // Today: a ring around it.
+                // The day being looked back from: a ring around it.
                 .padding(3)
-                .overlay { if isToday { Circle().strokeBorder(Palette.ink, lineWidth: 2) } }
+                .overlay { if isShown { Circle().strokeBorder(Palette.ink, lineWidth: 2) } }
+                // Today: a dot underneath, in the marks' colour.
+                .overlay(alignment: .bottom) {
+                    if isToday {
+                        Circle().fill(Self.color)
+                            .frame(width: 9, height: 9)
+                            .overlay { Circle().strokeBorder(Palette.paper, lineWidth: 1.5) }
+                            .offset(y: 9)
+                    }
+                }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
         }
