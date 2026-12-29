@@ -43,7 +43,7 @@ enum BackgroundRefresh {
         let today = Date.now.dayKey
         // A new key when the widget's data changes shape, so it is written
         // again right after an update instead of tomorrow.
-        let key = "lastWidgetRefresh3"
+        let key = "lastWidgetRefresh4"
         guard force || UserDefaults.standard.string(forKey: key) != today else { return }
         UserDefaults.standard.set(today, forKey: key)
         Task { await refresh(library: model.library, settings: model.settings) }
@@ -142,6 +142,21 @@ enum BackgroundRefresh {
 
     // MARK: Notifications
 
+    /// "You have 12 memories from 3 different years.", or without the
+    /// number when it isn't known yet.
+    static func reminderText(count: Int?, yearsAgo: [Int]) -> String {
+        if yearsAgo.count == 1 {
+            let when = yearsAgoText(yearsAgo[0])
+            switch count {
+            case 1?: return String(localized: "You have 1 memory from \(when).")
+            case let count?: return String(localized: "You have \(count) memories from \(when).")
+            case nil: return String(localized: "You have memories from \(when).")
+            }
+        }
+        if let count { return String(localized: "You have \(count) memories from \(yearsAgo.count) different years.") }
+        return String(localized: "You have memories from \(yearsAgo.count) different years.")
+    }
+
     static func requestNotificationPermission() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])) ?? false
     }
@@ -155,20 +170,30 @@ enum BackgroundRefresh {
         guard settings.notificationsOn else { return }
 
         let calendar = Calendar.current
-        for day in days {
+        let cache = DayCache()
+        for (index, day) in days.enumerated() {
             let byYear = counts[day] ?? [:]
-            let count = byYear.values.reduce(0) { $0 + $1.count }
-            guard count > 0 else { continue }
+            guard byYear.values.contains(where: { !$0.isEmpty }) else { continue }
             var when = calendar.dateComponents([.year, .month, .day], from: day)
             when.hour = settings.notificationMinute / 60
             when.minute = settings.notificationMinute % 60
             guard let fire = calendar.date(from: when), fire > .now else { continue }
 
+            // Today and tomorrow: counted as the start screen counts them
+            // (documents left out, similar shots as one). Later days get
+            // that count when they're rescheduled; until then no number,
+            // so the reminder never says something the app doesn't show.
+            var count: Int?
+            var yearsAgo = byYear.keys.sorted(by: >).map { calendar.component(.year, from: day) - $0 }
+            if index < 2, let groups = await DayRefiner.groups(day: day, byYear: byYear, settings: settings, cache: cache) {
+                guard !groups.isEmpty else { continue }
+                count = groups.reduce(0) { $0 + $1.items.count }
+                yearsAgo = groups.map(\.yearsAgo)
+            }
+
             let content = UNMutableNotificationContent()
             content.title = String(localized: "On this day")
-            content.body = byYear.count == 1
-                ? String(localized: "You have \(count) memories from \(yearsAgoText(calendar.component(.year, from: day) - byYear.keys.first!)).")
-                : String(localized: "You have \(count) memories from \(byYear.count) different years.")
+            content.body = Self.reminderText(count: count, yearsAgo: yearsAgo)
             content.sound = .default
             content.userInfo = ["url": "yearsago://today"]
             let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)

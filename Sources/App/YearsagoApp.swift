@@ -49,15 +49,27 @@ struct YearsagoApp: App {
 private final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     var open: (@MainActor (URL) -> Void)?
 
+    // The completion handlers are called on the main thread: UIKit updates
+    // the app's snapshot in them, and the async versions of these methods
+    // finished on a background thread, which crashed the app when a
+    // reminder was tapped.
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            didReceive response: UNNotificationResponse) async {
-        guard let link = response.notification.request.content.userInfo["url"] as? String,
-              let url = URL(string: link) else { return }
-        await MainActor.run { open?(url) }
+                                            didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let link = response.notification.request.content.userInfo["url"] as? String
+        let done = Unchecked(completionHandler)
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                if let link, let url = URL(string: link) { self.open?(url) }
+                done.value()
+            }
+        }
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter,
-                                            willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+                                            willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        let done = Unchecked(completionHandler)
+        DispatchQueue.main.async { done.value([.banner, .sound]) }
     }
 }

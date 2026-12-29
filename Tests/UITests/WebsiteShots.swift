@@ -112,4 +112,30 @@ final class WebsiteShots: XCTestCase {
             keep("layout-\(n)", app.screenshot())
         }
     }
+
+    /// Tapping a reminder opens the app (it used to crash). The test runner
+    /// sends the notification with `xcrun simctl push` while this waits.
+    func testTappingAReminder() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-YALink", "yearsago://settings"]
+        app.launch()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        // Turn on the reminder and allow notifications.
+        let toggle = app.switches["Notify me on days with memories"].firstMatch
+        if toggle.waitForExistence(timeout: 15), (toggle.value as? String) == "0" {
+            toggle.switches.firstMatch.exists ? toggle.switches.firstMatch.tap() : toggle.tap()
+            let allow = springboard.buttons["Allow"].firstMatch
+            if allow.waitForExistence(timeout: 5) { allow.tap() }
+        }
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
+        XCUIDevice.shared.press(.home)
+        let banner = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS 'On this day'")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 40), "the reminder shows")
+        banner.tap()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "the app opens")
+        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        XCTAssertEqual(app.state, .runningForeground, "and keeps running")
+        keep("after-reminder", app.screenshot())
+    }
 }

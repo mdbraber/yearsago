@@ -48,7 +48,7 @@ final class AppModel {
     /// Favourite changes made here, until Photos reports them back.
     private var favouriteOverrides: [String: Bool] = [:]
     private var loadTask: Task<Void, Never>?
-    @ObservationIgnored private var dayCache = DayCache()
+    @ObservationIgnored private let dayCache = DayCache()
 
     var isToday: Bool { Calendar.current.isDate(date, inSameDayAs: Self.today) }
 
@@ -84,31 +84,8 @@ final class AppModel {
             fallback = !byYear.isEmpty
         }
         mark("fetched \(byYear.values.reduce(0) { $0 + $1.count }) photos in \(byYear.count) years")
-        let thisYear = Calendar.current.component(.year, from: day)
-        let signature = DayCache.signature(settings: settings, ids: byYear.values.flatMap { $0.map(\.localIdentifier) })
-        var groups: [YearGroup] = []
-        if let kept = dayCache.kept(day: day.dayKey, signature: signature) {
-            // Analysed before, and nothing changed: no need to look again.
-            for year in byYear.keys.sorted(by: >) {
-                let items = byYear[year, default: []].compactMap { asset -> MemoryItem? in
-                    guard let similar = kept[asset.localIdentifier] else { return nil }
-                    var item = MemoryItem(asset: asset)
-                    item.similarCount = similar
-                    return item
-                }
-                if !items.isEmpty { groups.append(YearGroup(year: year, yearsAgo: thisYear - year, items: items)) }
-            }
-        } else {
-            for year in byYear.keys.sorted(by: >) {
-                let items = await ImageAnalysis.refine(byYear[year, default: []].map(MemoryItem.init), settings: settings)
-                if Task.isCancelled { return }
-                mark("analysed \(year): \(byYear[year, default: []].count) → \(items.count)")
-                if !items.isEmpty { groups.append(YearGroup(year: year, yearsAgo: thisYear - year, items: items)) }
-            }
-            var kept: [String: Int] = [:]
-            for group in groups { for item in group.items { kept[item.id] = item.similarCount } }
-            dayCache.store(day: day.dayKey, signature: signature, kept: kept)
-        }
+        guard let groups = await DayRefiner.groups(day: day, byYear: byYear, settings: settings, cache: dayCache,
+                                                   progress: { mark($0) }) else { return }
         if Task.isCancelled { return }
         let loaded = DayMemories(date: day, isWeekFallback: fallback, years: groups)
         // Load the start screen's photos before showing the day, so they
