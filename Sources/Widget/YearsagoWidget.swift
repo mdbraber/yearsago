@@ -2,17 +2,6 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-/// What tapping the widget opens.
-enum WidgetTapAction: String, AppEnum {
-    case photo, startScreen
-
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Photo opens"
-    static let caseDisplayRepresentations: [WidgetTapAction: DisplayRepresentation] = [
-        .photo: "Photo",
-        .startScreen: "Start screen",
-    ]
-}
-
 /// What the label on a photo says.
 enum WidgetPhotoLabel: String, AppEnum {
     case yearsAgo, year, none
@@ -45,9 +34,6 @@ enum WidgetStyle: String, AppEnum {
 struct WidgetSettingsIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "On this day"
     static let description = IntentDescription("Photos from this day in earlier years.")
-
-    @Parameter(title: "Photo opens", default: .startScreen)
-    var tapAction: WidgetTapAction
 
     @Parameter(title: "Label", default: .yearsAgo)
     var photoLabel: WidgetPhotoLabel
@@ -90,8 +76,6 @@ struct Entry: TimelineEntry {
     var next: WidgetDay?
     /// High on days with memories, so a Smart Stack turns to this widget.
     var relevance: TimelineEntryRelevance?
-    /// Tapping opens the photo (or year) rather than the start screen.
-    var opensPhoto = true
     /// The label on a photo: "1 year ago", "2025" or none.
     var photoLabel: WidgetPhotoLabel = .yearsAgo
     /// Where the photo was taken, under its label.
@@ -114,7 +98,6 @@ struct Provider: AppIntentTimelineProvider {
         let snapshot = SharedStore.load()
         var entry = snapshot.flatMap { self.entry(at: .now, snapshot: $0, until: .now.addingTimeInterval(Self.rotation)) }
             ?? placeholder(in: context)
-        entry.opensPhoto = configuration.tapAction == .photo
         entry.photoLabel = configuration.photoLabel
         entry.showPlace = configuration.showPlace
         entry.theme = (configuration.style ?? .app).theme
@@ -135,12 +118,10 @@ struct Provider: AppIntentTimelineProvider {
             t = t.addingTimeInterval(Self.rotation)
         }
         let snapshot = SharedStore.load()
-        let opensPhoto = configuration.tapAction == .photo
         let entries = times.enumerated().map { i, time in
             let until = i + 1 < times.count ? times[i + 1] : time.addingTimeInterval(Self.rotation)
             var entry = snapshot.flatMap { entry(at: time, snapshot: $0, until: until) }
                 ?? Entry(date: time, day: nil, stale: true)
-            entry.opensPhoto = opensPhoto
             entry.photoLabel = configuration.photoLabel
             entry.showPlace = configuration.showPlace
             entry.theme = theme
@@ -207,10 +188,8 @@ struct WidgetView: View {
 
     private static let startScreen = URL(string: "yearsago://today")!
 
-    private var tapURL: URL? {
-        if entry.opensPhoto, let photo { return WidgetLink.photo(photo, day: dayDate) }
-        return Self.startScreen
-    }
+    /// The photo opens the start screen; its label opens the photo itself.
+    private var tapURL: URL? { Self.startScreen }
 
     private var countText: String {
         count == 1 ? String(localized: "1 memory") : String(localized: "\(count) memories")
@@ -374,10 +353,10 @@ struct WidgetView: View {
         .containerBackground(for: .widget) { Palette.paper }
     }
 
-    /// The photo opens what the settings say; its label opens its year.
+    /// The photo opens the start screen; its label opens the photo itself.
     private func tile(_ photo: WidgetPhoto) -> some View {
         ZStack(alignment: .bottom) {
-            Link(destination: entry.opensPhoto ? WidgetLink.photo(photo, day: dayDate) : Self.startScreen) {
+            Link(destination: Self.startScreen) {
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background { photoBackground(photo) }
@@ -391,10 +370,10 @@ struct WidgetView: View {
         .clipShape(RoundedRectangle(cornerRadius: Palette.outlined ? 0 : 12, style: .continuous))
     }
 
-    /// The label opens the photo's year (medium and large widgets; the small
-    /// one has a single tap).
+    /// The label opens the photo itself (medium and large widgets; the small
+    /// one has a single tap, to the start screen).
     private func yearLink(_ photo: WidgetPhoto, @ViewBuilder _ content: () -> some View) -> some View {
-        Link(destination: WidgetLink.year(photo.yearsAgo, day: dayDate)) { content() }
+        Link(destination: WidgetLink.photo(photo, day: dayDate)) { content() }
     }
 
     /// "📍 Haarlem" under the label, if chosen and known.
@@ -445,7 +424,7 @@ struct WidgetView: View {
                 GridRow {
                     ForEach(row..<min(row + 3, shown.count + (more > 0 ? 1 : 0)), id: \.self) { i in
                         if i < shown.count {
-                            Link(destination: entry.opensPhoto ? WidgetLink.year(shown[i], day: dayDate) : Self.startScreen) {
+                            Link(destination: Self.startScreen) {
                                 yearSticker(shown[i], size: 11)
                             }
                         } else {
