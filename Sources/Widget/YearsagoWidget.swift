@@ -6,10 +6,10 @@ import WidgetKit
 enum WidgetTapAction: String, AppEnum {
     case photo, startScreen
 
-    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Tapping the photo opens"
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Photo opens"
     static let caseDisplayRepresentations: [WidgetTapAction: DisplayRepresentation] = [
-        .photo: "The photo",
-        .startScreen: "The start screen",
+        .photo: "Photo",
+        .startScreen: "Start screen",
     ]
 }
 
@@ -21,22 +21,22 @@ enum WidgetPhotoLabel: String, AppEnum {
     static let caseDisplayRepresentations: [WidgetPhotoLabel: DisplayRepresentation] = [
         .yearsAgo: "Years ago",
         .year: "Year",
-        .none: "Nothing",
+        .none: "None",
     ]
 }
 
 /// The widget's settings (long press, Edit Widget).
 struct WidgetSettingsIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "On this day"
-    static let description = IntentDescription("A photo from this day in an earlier year.")
+    static let description = IntentDescription("Photos from this day in earlier years.")
 
-    @Parameter(title: "Tapping the photo opens", default: .startScreen)
+    @Parameter(title: "Photo opens", default: .startScreen)
     var tapAction: WidgetTapAction
 
     @Parameter(title: "Label", default: .yearsAgo)
     var photoLabel: WidgetPhotoLabel
 
-    @Parameter(title: "Show place", default: false)
+    @Parameter(title: "Place", default: false)
     var showPlace: Bool
 }
 
@@ -53,7 +53,7 @@ struct YearsagoWidget: Widget {
             WidgetView(entry: entry)
         }
         .configurationDisplayName("On this day")
-        .description("A photo from this day in an earlier year.")
+        .description("Photos from this day in earlier years.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge,
                             .accessoryCircular, .accessoryRectangular, .accessoryInline])
         .contentMarginsDisabled()
@@ -121,7 +121,6 @@ struct Provider: AppIntentTimelineProvider {
             entry.opensPhoto = opensPhoto
             entry.photoLabel = configuration.photoLabel
             entry.showPlace = configuration.showPlace
-        entry.showPlace = configuration.showPlace
             return entry
         }
         return Timeline(entries: entries, policy: .atEnd)

@@ -163,7 +163,9 @@ final class SwipeTests: XCTestCase {
         let photos = app.buttons["Show the photos"]
         XCTAssertTrue(photos.waitForExistence(timeout: 15))
         photos.tap()
-        XCTAssertTrue(onScreen("1 of 8"), "opens last year's first photo")
+        // The front photo is a random one of the day: a single photo opens,
+        // and the year label tells which ("3 of 8").
+        XCTAssertTrue(onScreen(" of "), "opens the front photo")
     }
 
     func testEveryYearHasItsOwnButton() {

@@ -3005,6 +3005,34 @@
         }
       }
     },
+    "Photo opens" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto öffnet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La foto abre"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La photo ouvre"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto opent"
+          }
+        }
+      }
+    },
     "Photos and videos" : {
       "localizations" : {
         "de" : {
@@ -3057,6 +3085,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Foto’s worden op je iPhone gecontroleerd. Er wordt niets geüpload."
+          }
+        }
+      }
+    },
+    "Photos from this day in earlier years." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos von diesem Tag aus früheren Jahren."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos de este día en años anteriores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les photos de ce jour les années passées."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto's van deze dag in eerdere jaren."
           }
         }
       }
@@ -4009,6 +4065,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onder elkaar"
+          }
+        }
+      }
+    },
+    "Start screen" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startbildschirm"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantalla de inicio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écran d’accueil"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beginscherm"
           }
         }
       }

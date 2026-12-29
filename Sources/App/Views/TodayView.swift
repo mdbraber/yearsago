@@ -21,12 +21,7 @@ struct TodayView: View {
                 VStack(spacing: 0) { content(model.memories) }
                     .contentShape(Rectangle())
                     // Swiping forward, as through the photos, opens them.
-                    .gesture(DragGesture(minimumDistance: 20).onEnded { value in
-                        guard let memories = model.memories, model.path.isEmpty,
-                              value.translation.width < -70,
-                              abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
-                        model.path.append(.years(startYearsAgo: memories.years.first?.yearsAgo ?? 1))
-                    })
+                    .gesture(swipeToPhotos)
             }
         }
         .background(Palette.paper.ignoresSafeArea())
@@ -65,20 +60,42 @@ struct TodayView: View {
         }
     }
 
+    /// Swiping forward, as through the photos, opens them from the start.
+    private var swipeToPhotos: some Gesture {
+        DragGesture(minimumDistance: 20).onEnded { value in
+            guard let memories = model.memories, model.path.isEmpty,
+                  value.translation.width < -70,
+                  abs(value.translation.width) > abs(value.translation.height) * 1.5 else { return }
+            model.path.append(.years(startYearsAgo: memories.years.first?.yearsAgo ?? 1))
+        }
+    }
+
     @ViewBuilder
     private func content(_ memories: DayMemories?) -> some View {
-        let start = memories?.years.first?.yearsAgo ?? 1
+        let picks = memories?.highlightPicks(isFavourite: model.isFavourite, round: model.startRound) ?? []
+        // Tapping the stack opens the front photo.
+        let start = picks.first?.group.yearsAgo ?? memories?.years.first?.yearsAgo ?? 1
+        let startIndex = picks.first.flatMap { pick in pick.group.items.firstIndex { $0.id == pick.item.id } }
         Spacer(minLength: 8).frame(maxHeight: 36)
         Group {
-            if let memories {
-                Button {
-                    model.path.append(.years(startYearsAgo: start))
-                } label: {
-                    PolaroidStack(items: memories.highlights(isFavourite: model.isFavourite, round: model.startRound), shuffle: 0)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Show the photos")
+            if memories != nil {
+                // A tap rather than a Button, so a swipe that starts on the
+                // photos still reaches the swipe below.
+                PolaroidStack(items: picks.map(\.item), shuffle: 0)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        model.pendingItemIndex = startIndex
+                        model.path.append(.years(startYearsAgo: start))
+                    }
+                    // Also here: the tap above would otherwise take the swipe.
+                    .simultaneousGesture(swipeToPhotos)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityLabel("Show the photos")
+                    .accessibilityAction {
+                        model.pendingItemIndex = startIndex
+                        model.path.append(.years(startYearsAgo: start))
+                    }
             } else {
                 LoadingPrints()
             }
@@ -104,7 +121,9 @@ struct TodayView: View {
         .padding(.top, 44)
         // The one thing to press: right under the photos, mid-screen.
         BigButton(title: "Watch everything", systemImage: "play.fill") {
-            model.path.append(.years(startYearsAgo: start))
+            // From the beginning: last year's first photo.
+            model.pendingItemIndex = nil
+            model.path.append(.years(startYearsAgo: memories?.years.first?.yearsAgo ?? 1))
         }
         .disabled(memories == nil)
         .opacity(memories == nil ? 0.45 : 1)

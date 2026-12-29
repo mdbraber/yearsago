@@ -58,20 +58,27 @@ struct DayMemories: Hashable {
 
     var count: Int { years.reduce(0) { $0 + $1.items.count } }
 
-    /// The photos on the start screen's stack: one per year for the first
-    /// three years, a favourite first, then the year's other photos in turn.
+    /// The photos on the start screen's stack: one from each of three years.
     func highlights(isFavourite: (MemoryItem) -> Bool, round: Int = 0) -> [MemoryItem] {
-        let picks = years.compactMap { group -> MemoryItem? in
-            // Photos before videos, favourites first; each opening of the
-            // app (round) shows the next one.
-            let stills = group.items.filter { $0.kind != .video }
-            let candidates = stills.isEmpty ? group.items
-                : stills.filter(isFavourite) + stills.filter { !isFavourite($0) }
-            guard !candidates.isEmpty else { return nil }
-            return candidates[((round % candidates.count) + candidates.count) % candidates.count]
-        }
-        return Array(picks.prefix(3))
+        highlightPicks(isFavourite: isFavourite, round: round).map(\.item)
     }
+
+    /// Three random photos of the day, from any year, front first; a new
+    /// draw on each opening of the app (round), the same draw within one
+    /// (so the photos loaded ahead are the ones shown). Photos before videos.
+    func highlightPicks(isFavourite: (MemoryItem) -> Bool, round: Int = 0) -> [(group: YearGroup, item: MemoryItem)] {
+        let all = years.flatMap { group in group.items.map { (group: group, item: $0) } }
+        let stills = all.filter { $0.item.kind != .video }
+        var pool = stills.count >= min(3, all.count) ? stills : all
+        var random = SeededRandom(seed: UInt64(bitPattern: Int64(round)) &* 0x9E37_79B9_7F4A_7C15
+                                  ^ UInt64(bitPattern: Int64(date.timeIntervalSinceReferenceDate)))
+        var picks: [(group: YearGroup, item: MemoryItem)] = []
+        while picks.count < 3, !pool.isEmpty {
+            picks.append(pool.remove(at: Int(random.next() % UInt64(pool.count))))
+        }
+        return picks
+    }
+
     func group(yearsAgo: Int) -> YearGroup? { years.first { $0.yearsAgo == yearsAgo } }
 }
 
@@ -94,4 +101,19 @@ extension Date {
 nonisolated struct Unchecked<Value>: @unchecked Sendable {
     let value: Value
     init(_ value: Value) { self.value = value }
+}
+
+/// A small seeded random generator (SplitMix64): the same seed gives the
+/// same numbers.
+nonisolated struct SeededRandom: RandomNumberGenerator {
+    private var state: UInt64
+    init(seed: UInt64) { state = seed }
+
+    mutating func next() -> UInt64 {
+        state &+= 0x9E37_79B9_7F4A_7C15
+        var z = state
+        z = (z ^ (z >> 30)) &* 0xBF58_476D_1CE4_E5B9
+        z = (z ^ (z >> 27)) &* 0x94D0_49BB_1331_11EB
+        return z ^ (z >> 31)
+    }
 }
