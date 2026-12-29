@@ -322,6 +322,8 @@ final class AppModel {
             path = [.settings]
         case "places":
             sheet = .places
+        case "calendar":
+            sheet = .calendar
         case "theme":
             if let name = parts.first, let kind = ThemeKind(rawValue: name) { settings.theme = kind }
         case "thennow":

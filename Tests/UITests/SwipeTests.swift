@@ -230,11 +230,22 @@ final class SwipeTests: XCTestCase {
         shot.name = "calendar"
         shot.lifetime = .keepAlways
         add(shot)
+        // Only the past: no next month, and tomorrow is greyed out.
+        XCTAssertFalse(app.buttons["Next month"].isEnabled, "no months ahead")
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now)!
+        let tomorrowName = tomorrow.formatted(.dateTime.day().month(.wide))
+        if Calendar.current.isDate(tomorrow, equalTo: .now, toGranularity: .month) {
+            XCTAssertFalse(app.buttons[tomorrowName].firstMatch.isEnabled, "tomorrow can't be picked")
+        }
         // Tapping a day opens it at once.
-        app.buttons["Next month"].tap()
-        XCTAssertTrue(onScreen("January"), "next month")
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "15 January")).firstMatch.tap()
-        XCTAssertTrue(onScreen("15 January", timeout: 15), "the start screen shows that day")
+        app.buttons["Previous month"].tap()
+        let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
+        var parts = Calendar.current.dateComponents([.year, .month], from: lastMonth)
+        parts.day = 15
+        let pick = Calendar.current.date(from: parts)!
+        let pickName = pick.formatted(.dateTime.day().month(.wide))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", pickName)).firstMatch.tap()
+        XCTAssertTrue(onScreen(pickName, timeout: 15), "the start screen shows that day")
     }
 
     func testTappingThePlaceShowsAMap() {
