@@ -319,4 +319,23 @@ final class SwipeTests: XCTestCase {
         app.buttons["Get started"].tap()
         XCTAssertTrue(onScreen("Show the walkthrough"), "back in Settings")
     }
+
+    func testTappingQuicklyThroughAYearFillsItsCircle() {
+        open("yearsago://year/1")
+        XCTAssertTrue(onScreen("1 of 8", timeout: 15))
+        // Every photo, about half a second each.
+        for _ in 1..<8 {
+            usleep(600_000)
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.45)).tap()
+        }
+        XCTAssertTrue(onScreen("8 of 8"))
+        sleep(1)
+        // The other years through their grids.
+        app.swipeDown()
+        for _ in 0..<6 { app.swipeLeft(); sleep(1) }
+        app.terminate()
+        open("yearsago://calendar")
+        let today = Date.now.formatted(.dateTime.day().month(.wide))
+        XCTAssertTrue(onScreen("\(today), all watched", timeout: 15), "a full circle for today")
+    }
 }
