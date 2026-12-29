@@ -257,6 +257,7 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(pill.exists, "a photo with a place")
         pill.tap()
         XCTAssertTrue(onScreen("Open in Maps", timeout: 10), "a map of where it was taken")
+        sleep(4)
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "photo-map"
         shot.lifetime = .keepAlways
