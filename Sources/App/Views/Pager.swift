@@ -13,8 +13,8 @@ struct Pager<ID: Hashable, Page: View>: View {
     var onSwipeBeforeFirst: (() -> Void)?
     /// A clear swipe up or down (for example back to the overview).
     var onSwipeVertically: (() -> Void)?
-    /// A clear swipe up only.
-    var onSwipeUp: (() -> Void)?
+    /// A clear swipe down only: back one level.
+    var onSwipeDown: (() -> Void)?
     @ViewBuilder let page: (_ id: ID, _ index: Int) -> Page
 
     @State private var offset: CGFloat = 0
@@ -100,7 +100,7 @@ struct Pager<ID: Hashable, Page: View>: View {
                     if !settling, abs(dy) > abs(dx) * 1.3,
                        abs(dy) > 90 || abs(value.predictedEndTranslation.height) > 260 {
                         onSwipeVertically?()
-                        if dy < 0 { onSwipeUp?() }
+                        if dy > 0 { onSwipeDown?() }
                     }
                     if !settling { endSwipe() }
                     return

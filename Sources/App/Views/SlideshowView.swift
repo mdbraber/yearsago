@@ -51,6 +51,10 @@ struct SlideshowView: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { withAnimation { showControls.toggle() } }
+        // Swiping down closes it, as it goes back everywhere else.
+        .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { value in
+            if value.translation.height > 100, value.translation.height > abs(value.translation.width) * 1.3 { dismiss() }
+        })
         .statusBarHidden(!showControls)
         .task(id: "\(index)-\(paused)") { await runPhotoTimer(slides: slides) }
     }

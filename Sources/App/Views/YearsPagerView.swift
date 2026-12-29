@@ -61,9 +61,9 @@ struct YearsPagerView: View {
     @State private var feedItemID: String?
     /// The list of years, from tapping the year label, is open.
     @State private var choosingYear = false
-    /// Per year: its grid is at its end (or doesn't scroll), so swiping up
-    /// leaves rather than scrolls.
-    @State private var gridAtEnd: [Int: Bool] = [:]
+    /// Per year: its grid is scrolled to the top (or doesn't scroll), so
+    /// swiping down goes back to the start screen rather than scrolls.
+    @State private var gridAtTop: [Int: Bool] = [:]
 
     var body: some View {
         let pages = Self.pages(for: model.memories)
@@ -72,18 +72,17 @@ struct YearsPagerView: View {
             // The system page view: it always lands on a whole page, also on
             // slower iPhones, and opens straight on the page to start with.
             Pager(ids: pages.map(\.id), selection: $selection, onSwipeBeforeFirst: { dismiss() },
-                  // Swiping up on a grid goes back to the start screen, once
-                  // a long grid is scrolled to its end.
-                  onSwipeUp: {
+                  // Swiping down on a grid goes back to the start screen, once
+                  // a long grid is scrolled to the top.
+                  onSwipeDown: {
                       if let page = pages.first(where: { $0.id == selection }),
-                         gridAtEnd[page.group.yearsAgo] ?? true { dismiss() }
+                         gridAtTop[page.group.yearsAgo] ?? true { dismiss() }
                   }) { id, offset in
                 if let page = pages.first(where: { $0.id == id }) {
                     switch page {
                     case .photo(let item, _, _):
                         MediaPage(item: item, isActive: selection == page.id, onTap: { zone in
                             switch zone {
-                            // Last year has no grid: the middle goes back to the start screen, like swiping up.
                             case .middle: dismiss()
                             // Tapping swaps the photo at once; swiping slides.
                             case .forward:
@@ -103,7 +102,7 @@ struct YearsPagerView: View {
                     case .year(let group):
                         YearPage(group: group, isVisible: selection == page.id,
                                  showingFeed: feedBinding(for: group), currentID: $feedItemID,
-                                 atEnd: { gridAtEnd[group.yearsAgo] = $0 })
+                                 atTop: { gridAtTop[group.yearsAgo] = $0 })
                     }
                 }
             }
@@ -442,10 +441,10 @@ struct YearPage: View {
     let isVisible: Bool
     @Binding var showingFeed: Bool
     @Binding var currentID: String?
-    var atEnd: (Bool) -> Void = { _ in }
+    var atTop: (Bool) -> Void = { _ in }
 
     var body: some View {
-        MosaicView(group: group, atEnd: atEnd) { item in
+        MosaicView(group: group, atTop: atTop) { item in
             currentID = item.id
             withAnimation(.snappy) { showingFeed = true }
         }
@@ -460,7 +459,7 @@ struct YearPhotoPager: View {
     @Binding var currentID: String?
     /// Back to the start screen (swiping or tapping back past the first photo).
     var leave: () -> Void = {}
-    /// Back to the grid (tapping the middle of a photo, or swiping up).
+    /// Back to the grid (tapping the middle of a photo, or swiping down).
     let close: () -> Void
     @State private var selection: String
     private let items: [(item: MemoryItem, group: YearGroup, index: Int)]
@@ -479,7 +478,7 @@ struct YearPhotoPager: View {
     var body: some View {
         let current = items.firstIndex { $0.item.id == selection } ?? 0
         Pager(ids: items.map(\.item.id), selection: $selection, onSwipeBeforeFirst: leave,
-              onSwipeVertically: close) { id, offset in
+              onSwipeDown: close) { id, offset in
             MediaPage(item: items[offset].item, isActive: selection == id, onTap: { zone in
                 switch zone {
                 case .middle: close()
@@ -534,8 +533,8 @@ struct YearDots: View {
 /// Older years: a mosaic with a mix of tile sizes.
 struct MosaicView: View {
     let group: YearGroup
-    /// Whether the grid is at its end (always, when it doesn't scroll).
-    var atEnd: (Bool) -> Void = { _ in }
+    /// Whether the grid is scrolled to the top (always, when it doesn't scroll).
+    var atTop: (Bool) -> Void = { _ in }
     let open: (MemoryItem) -> Void
     @Environment(AppModel.self) private var model
     @Environment(\.pagerIsSwiping) private var pagerIsSwiping
@@ -582,12 +581,12 @@ struct MosaicView: View {
                         .scrollIndicators(.hidden)
                         .clipped()
                         .onScrollGeometryChange(for: Bool.self) { geo in
-                            geo.containerSize.height > 0 && geo.visibleRect.maxY >= geo.contentSize.height - 8
-                        } action: { _, end in atEnd(end) }
+                            geo.contentOffset.y <= 4
+                        } action: { _, top in atTop(top) }
                 }
             }
-            // A grid that doesn't scroll is always at its end.
-            .onChange(of: fits, initial: true) { _, fits in atEnd(fits) }
+            // A grid starts at the top; one that doesn't scroll stays there.
+            .onChange(of: fits, initial: true) { _, _ in atTop(true) }
             .padding(.top, 150)
             .frame(maxHeight: .infinity, alignment: .top)
         }

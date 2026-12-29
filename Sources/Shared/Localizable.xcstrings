@@ -3173,30 +3173,30 @@
         }
       }
     },
-    "On a photo, tap the right side to go on and the left side to go back. Tap the middle, or swipe up, to go back to the grid." : {
+    "On a photo, tap the right side to go on and the left side to go back. Tap the middle, or swipe down, to go back to the grid. Swipe down on the grid for the start screen." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tippe auf einem Foto rechts, um weiterzugehen, und links, um zurückzugehen. Tippe in die Mitte oder wische nach oben, um zum Raster zurückzukehren."
+            "value" : "Tippe auf einem Foto rechts, um weiterzugehen, und links, um zurückzugehen. Tippe in die Mitte oder wische nach unten, um zum Raster zurückzukehren. Wische im Raster nach unten für den Startbildschirm."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En una foto, toca la derecha para avanzar y la izquierda para volver. Toca el centro, o desliza hacia arriba, para volver a la cuadrícula."
+            "value" : "En una foto, toca la derecha para avanzar y la izquierda para volver. Toca el centro, o desliza hacia abajo, para volver a la cuadrícula. Desliza hacia abajo en la cuadrícula para la pantalla de inicio."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur une photo, touchez à droite pour avancer et à gauche pour revenir. Touchez au milieu, ou balayez vers le haut, pour revenir à la grille."
+            "value" : "Sur une photo, touchez à droite pour avancer et à gauche pour revenir. Touchez au milieu, ou balayez vers le bas, pour revenir à la grille. Balayez la grille vers le bas pour l’écran d’accueil."
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tik op een foto rechts om verder te gaan en links om terug te gaan. Tik in het midden, of veeg omhoog, om terug te gaan naar het raster."
+            "value" : "Tik op een foto rechts om verder te gaan en links om terug te gaan. Tik in het midden, of veeg omlaag, om terug te gaan naar het raster. Veeg op het raster omlaag voor het beginscherm."
           }
         }
       }

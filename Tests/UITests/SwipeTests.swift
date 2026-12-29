@@ -43,13 +43,12 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(onScreen("1 of "), "one at a time, from its first photo")
         app.swipeRight()
         XCTAssertTrue(onScreen("8 of 8"), "swiping back returns to last year's last photo")
-        // Swiping up shows last year's grid, and from there the start screen.
-        app.swipeUp()
+        // Swiping down shows last year's grid, and from there the start screen.
+        app.swipeDown()
         XCTAssertFalse(onScreen("Then & Now", timeout: 2), "no single photo any more")
         XCTAssertTrue(onScreen("1 year ago"), "last year's grid")
-        // A long grid scrolls to its end first.
-        for _ in 0..<3 where !onScreen("Watch everything", timeout: 1) { app.swipeUp() }
-        XCTAssertTrue(onScreen("Watch everything"), "swiping up on a grid goes back to the start screen")
+        app.swipeDown()
+        XCTAssertTrue(onScreen("Watch everything"), "swiping down on a grid goes back to the start screen")
     }
 
     func testOpensOnOlderYearAndSwipesOn() {
@@ -151,10 +150,12 @@ final class SwipeTests: XCTestCase {
         }
     }
 
-    func testSwipingUpOnAPhotoGoesBackToTheGrid() {
+    func testSwipingDownOnAPhotoGoesBackToTheGrid() {
         open("yearsago://year/7/2")
         XCTAssertTrue(onScreen("3 of 8", timeout: 15), "a photo from 7 years ago, one at a time")
         app.swipeUp()
+        XCTAssertTrue(onScreen("3 of 8"), "swiping up does nothing")
+        app.swipeDown()
         XCTAssertFalse(onScreen("Then & Now", timeout: 2), "no single photo any more")
         XCTAssertTrue(onScreen("7 years ago"), "still on that year, now its grid")
     }
@@ -297,7 +298,7 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(onScreen("1 of 8"), "the left side goes back")
         sleep(1)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
-        XCTAssertFalse(onScreen("Then & Now", timeout: 2), "the middle goes back to the grid, like swiping up")
+        XCTAssertFalse(onScreen("Then & Now", timeout: 2), "the middle goes back to the grid, like swiping down")
         XCTAssertTrue(onScreen("1 year ago"), "last year's grid")
     }
 

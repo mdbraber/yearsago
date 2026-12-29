@@ -24,7 +24,7 @@ struct Walkthrough: View {
              text: "Swipe left for the next photo. Last year comes one photo at a time, older years as a grid.",
              demo: .swipe),
         Step(title: "Tap to move on",
-             text: "On a photo, tap the right side to go on and the left side to go back. Tap the middle, or swipe up, to go back to the grid.",
+             text: "On a photo, tap the right side to go on and the left side to go back. Tap the middle, or swipe down, to go back to the grid. Swipe down on the grid for the start screen.",
              demo: .tapZones),
         Step(title: "Jump to a year",
              text: "Tap the year at the top for a list of all the years, and the start screen.",
