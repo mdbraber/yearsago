@@ -2,6 +2,18 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+/// What tapping a widget with a single tap opens (the small widget, and on
+/// the Lock Screen); the bigger ones have the photo and its label.
+enum WidgetTapAction: String, AppEnum {
+    case startScreen, photo
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Small widget opens"
+    static let caseDisplayRepresentations: [WidgetTapAction: DisplayRepresentation] = [
+        .startScreen: "Start screen",
+        .photo: "Photo",
+    ]
+}
+
 /// What the label on a photo says.
 enum WidgetPhotoLabel: String, AppEnum {
     case yearsAgo, year, none
@@ -34,6 +46,9 @@ enum WidgetStyle: String, AppEnum {
 struct WidgetSettingsIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "On this day"
     static let description = IntentDescription("Photos from this day in earlier years.")
+
+    @Parameter(title: "Small widget opens", default: .startScreen)
+    var tapAction: WidgetTapAction?
 
     @Parameter(title: "Label", default: .yearsAgo)
     var photoLabel: WidgetPhotoLabel
@@ -82,6 +97,8 @@ struct Entry: TimelineEntry {
     var showPlace = false
     /// The colours to draw with.
     var theme: ThemeKind = ThemeKind.stored
+    /// The small widget opens the photo rather than the start screen.
+    var opensPhoto = false
 }
 
 struct Provider: AppIntentTimelineProvider {
@@ -101,6 +118,7 @@ struct Provider: AppIntentTimelineProvider {
         entry.photoLabel = configuration.photoLabel
         entry.showPlace = configuration.showPlace
         entry.theme = (configuration.style ?? .app).theme
+        entry.opensPhoto = configuration.tapAction == .photo
         return entry
     }
 
@@ -125,6 +143,7 @@ struct Provider: AppIntentTimelineProvider {
             entry.photoLabel = configuration.photoLabel
             entry.showPlace = configuration.showPlace
             entry.theme = theme
+            entry.opensPhoto = configuration.tapAction == .photo
             return entry
         }
         return Timeline(entries: entries, policy: .atEnd)
@@ -188,8 +207,15 @@ struct WidgetView: View {
 
     private static let startScreen = URL(string: "yearsago://today")!
 
-    /// The photo opens the start screen; its label opens the photo itself.
-    private var tapURL: URL? { Self.startScreen }
+    /// The whole widget's tap: what the settings say for the small widget
+    /// (the bigger ones send their photo to the start screen and their
+    /// label to the photo).
+    private var tapURL: URL? {
+        let single = family == .systemSmall || family == .accessoryCircular
+            || family == .accessoryRectangular || family == .accessoryInline
+        if single, entry.opensPhoto, let photo { return WidgetLink.photo(photo, day: dayDate) }
+        return Self.startScreen
+    }
 
     private var countText: String {
         count == 1 ? String(localized: "1 memory") : String(localized: "\(count) memories")
