@@ -10,8 +10,8 @@ final class MemoryDays {
     private(set) var opened: Set<String>
     /// Per day ("MM-dd"): the photos and videos watched this year.
     private(set) var watched: [String: Set<String>]
-    /// Per day ("MM-dd"): how many memories it had when last opened.
-    private(set) var totals: [String: Int]
+    /// Per day ("MM-dd"): its memories when last opened, id → years ago.
+    private(set) var dayItems: [String: [String: Int]]
     /// Days with photos or videos in an earlier year, as "MM-dd"; nil until
     /// the library has been read.
     private(set) var withMemories: Set<String>?
@@ -25,16 +25,17 @@ final class MemoryDays {
         opened = Set(defaults.stringArray(forKey: Self.key(year)) ?? [])
         watched = (defaults.dictionary(forKey: Self.watchedKey(year)) as? [String: [String]])?
             .mapValues(Set.init) ?? [:]
-        totals = defaults.dictionary(forKey: Self.totalsKey(year)) as? [String: Int] ?? [:]
+        dayItems = defaults.dictionary(forKey: Self.itemsKey(year)) as? [String: [String: Int]] ?? [:]
         // Last year's lists are no longer needed.
-        for key in [Self.key(year - 1), Self.watchedKey(year - 1), Self.totalsKey(year - 1)] {
+        for key in [Self.key(year - 1), Self.watchedKey(year - 1), Self.itemsKey(year - 1),
+                    "dayTotals.\(year)" /* replaced by the day's photos */] {
             defaults.removeObject(forKey: key)
         }
     }
 
     private static func key(_ year: Int) -> String { "openedDays.\(year)" }
     private static func watchedKey(_ year: Int) -> String { "watchedPhotos.\(year)" }
-    private static func totalsKey(_ year: Int) -> String { "dayTotals.\(year)" }
+    private static func itemsKey(_ year: Int) -> String { "dayItems.\(year)" }
 
     static func key(month: Int, day: Int) -> String { String(format: "%02d-%02d", month, day) }
 
@@ -50,7 +51,7 @@ final class MemoryDays {
             openedYear = year
             opened = []
             watched = [:]
-            totals = [:]
+            dayItems = [:]
         }
         return year
     }
@@ -75,13 +76,13 @@ final class MemoryDays {
         UserDefaults.standard.set(watched.mapValues { $0.sorted() }, forKey: Self.watchedKey(year))
     }
 
-    /// How many memories the day has, after hiding and folding similar photos.
-    func setTotal(_ total: Int, on date: Date) {
+    /// The day's memories, after hiding and folding similar photos.
+    func setItems(_ items: [String: Int], on date: Date) {
         let year = startOverIfNewYear()
         let key = Self.key(date)
-        guard totals[key] != total else { return }
-        totals[key] = total
-        UserDefaults.standard.set(totals, forKey: Self.totalsKey(year))
+        guard dayItems[key] != items else { return }
+        dayItems[key] = items
+        UserDefaults.standard.set(dayItems, forKey: Self.itemsKey(year))
     }
 
     /// The share of the day's memories watched this year, 0...1; nil if
@@ -89,8 +90,10 @@ final class MemoryDays {
     func progress(month: Int, day: Int) -> Double? {
         let key = Self.key(month: month, day: day)
         guard opened.contains(key) else { return nil }
-        guard let total = totals[key], total > 0 else { return 0 }
-        return min(1, Double(watched[key]?.count ?? 0) / Double(total))
+        // Only photos still in the day count (hidden or folded ones drop out).
+        guard let items = dayItems[key], !items.isEmpty else { return 0 }
+        let seen = items.keys.filter { watched[key]?.contains($0) == true }.count
+        return Double(seen) / Double(items.count)
     }
 
     func isOpened(month: Int, day: Int) -> Bool { opened.contains(Self.key(month: month, day: day)) }

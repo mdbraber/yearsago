@@ -41,7 +41,12 @@ final class AppModel {
     var date = Calendar.current.startOfDay(for: AppModel.today)
     private(set) var memories: DayMemories? {
         // The calendar shows how much of each day you've watched.
-        didSet { if let memories { memoryDays.setTotal(memories.count, on: memories.date) } }
+        didSet {
+            guard let memories else { return }
+            var items: [String: Int] = [:]
+            for group in memories.years { for item in group.items { items[item.id] = group.yearsAgo } }
+            memoryDays.setItems(items, on: memories.date)
+        }
     }
     /// Where the day's memories were taken; filled in after loading.
     private(set) var placeSummary: PlaceSummary?
