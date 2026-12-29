@@ -736,6 +736,9 @@ struct MosaicView: View {
                 AssetThumbnail(asset: item.asset, size: CGSize(width: width, height: height))
                     .frame(width: width, height: height)
                     .clipped()
+                    // The cropped-off part of the photo must not take taps
+                    // meant for the tile next to it.
+                    .contentShape(Rectangle())
                     .overlay(alignment: .bottomTrailing) {
                         if item.kind == .video {
                             PhotoPill(text: durationText(item.duration), systemImage: "play.fill").padding(6)

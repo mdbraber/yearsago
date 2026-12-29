@@ -338,4 +338,24 @@ final class SwipeTests: XCTestCase {
         let today = Date.now.formatted(.dateTime.day().month(.wide))
         XCTAssertTrue(onScreen("\(today), all watched", timeout: 15), "a full circle for today")
     }
+
+    func testEveryTileInAGridOpensItsOwnPhoto() {
+        open("yearsago://year/7")
+        XCTAssertTrue(onScreen("7 years ago", timeout: 15))
+        sleep(1)
+        // The tiles of this page only (neighbouring pages lie off screen).
+        let screen = app.frame
+        let frames = app.buttons.matching(NSPredicate(format: "label == 'Photo' OR label BEGINSWITH 'Video'"))
+            .allElementsBoundByIndex.map(\.frame)
+            .filter { $0.minX >= 0 && $0.maxX <= screen.width && $0.minY > 100 && $0.maxY <= screen.height }
+        XCTAssertGreaterThan(frames.count, 2, "tiles on screen")
+        for (n, frame) in frames.enumerated() {
+            // Near the left edge, where the tile before it could reach.
+            app.coordinate(withNormalizedOffset: .zero)
+                .withOffset(CGVector(dx: frame.minX + frame.width * 0.12, dy: frame.midY)).tap()
+            XCTAssertTrue(onScreen("\(n + 1) of 8"), "tile \(n + 1) opens its own photo")
+            app.swipeDown()
+            sleep(1)
+        }
+    }
 }
