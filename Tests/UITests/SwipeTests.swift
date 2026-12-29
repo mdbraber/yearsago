@@ -40,12 +40,16 @@ final class SwipeTests: XCTestCase {
         }
         app.swipeLeft()
         XCTAssertTrue(onScreen("2 years ago"), "older years follow last year's photos")
-        app.swipeLeft()
-        XCTAssertTrue(onScreen("3 years ago"), "next older year")
-        XCTAssertFalse(onScreen("Then & Now", timeout: 1.5), "swiping over the grid doesn't open a photo")
-        app.swipeRight()
+        XCTAssertTrue(onScreen("1 of "), "one at a time, from its first photo")
         app.swipeRight()
         XCTAssertTrue(onScreen("8 of 8"), "swiping back returns to last year's last photo")
+        // Swiping up shows last year's grid, and from there the start screen.
+        app.swipeUp()
+        XCTAssertFalse(onScreen("Then & Now", timeout: 2), "no single photo any more")
+        XCTAssertTrue(onScreen("1 year ago"), "last year's grid")
+        // A long grid scrolls to its end first.
+        for _ in 0..<3 where !onScreen("Watch everything", timeout: 1) { app.swipeUp() }
+        XCTAssertTrue(onScreen("Watch everything"), "swiping up on a grid goes back to the start screen")
     }
 
     func testOpensOnOlderYearAndSwipesOn() {
@@ -53,9 +57,6 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(onScreen("5 years ago", timeout: 15), "opens on the chosen year")
         app.swipeLeft()
         XCTAssertTrue(onScreen("7 years ago"))
-        // Scrolling the grid up and down must not stop sideways swiping.
-        app.swipeUp()
-        app.swipeDown()
         app.swipeLeft()
         XCTAssertTrue(onScreen("11 years ago"))
         app.swipeRight()
@@ -296,7 +297,8 @@ final class SwipeTests: XCTestCase {
         XCTAssertTrue(onScreen("1 of 8"), "the left side goes back")
         sleep(1)
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)).tap()
-        XCTAssertTrue(onScreen("Watch everything"), "the middle goes back, like swiping up")
+        XCTAssertFalse(onScreen("Then & Now", timeout: 2), "the middle goes back to the grid, like swiping up")
+        XCTAssertTrue(onScreen("1 year ago"), "last year's grid")
     }
 
     func testWalkthroughFromSettings() {
