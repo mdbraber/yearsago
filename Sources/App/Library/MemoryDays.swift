@@ -2,11 +2,16 @@ import Photos
 import SwiftUI
 
 /// For the calendar: which days of the year (day and month, any year) you
-/// have opened this year, and which have memories at all.
+/// have opened this year, how many of their photos you've watched, and
+/// which days have memories at all.
 @Observable
 final class MemoryDays {
     /// Days opened this calendar year, as "MM-dd"; starts empty each year.
     private(set) var opened: Set<String>
+    /// Per day ("MM-dd"): the photos and videos watched this year.
+    private(set) var watched: [String: Set<String>]
+    /// Per day ("MM-dd"): how many memories it had when last opened.
+    private(set) var totals: [String: Int]
     /// Days with photos or videos in an earlier year, as "MM-dd"; nil until
     /// the library has been read.
     private(set) var withMemories: Set<String>?
@@ -14,13 +19,22 @@ final class MemoryDays {
     @ObservationIgnored private var scanning = false
 
     init() {
-        openedYear = Calendar.current.component(.year, from: AppModel.today)
-        opened = Set(UserDefaults.standard.stringArray(forKey: Self.key(openedYear)) ?? [])
-        // Last year's list is no longer needed.
-        UserDefaults.standard.removeObject(forKey: Self.key(openedYear - 1))
+        let year = Calendar.current.component(.year, from: AppModel.today)
+        openedYear = year
+        let defaults = UserDefaults.standard
+        opened = Set(defaults.stringArray(forKey: Self.key(year)) ?? [])
+        watched = (defaults.dictionary(forKey: Self.watchedKey(year)) as? [String: [String]])?
+            .mapValues(Set.init) ?? [:]
+        totals = defaults.dictionary(forKey: Self.totalsKey(year)) as? [String: Int] ?? [:]
+        // Last year's lists are no longer needed.
+        for key in [Self.key(year - 1), Self.watchedKey(year - 1), Self.totalsKey(year - 1)] {
+            defaults.removeObject(forKey: key)
+        }
     }
 
     private static func key(_ year: Int) -> String { "openedDays.\(year)" }
+    private static func watchedKey(_ year: Int) -> String { "watchedPhotos.\(year)" }
+    private static func totalsKey(_ year: Int) -> String { "dayTotals.\(year)" }
 
     static func key(month: Int, day: Int) -> String { String(format: "%02d-%02d", month, day) }
 
@@ -29,18 +43,53 @@ final class MemoryDays {
         return key(month: c.month ?? 1, day: c.day ?? 1)
     }
 
-    /// Notes that a memory of this day was looked at.
-    func markOpened(_ date: Date) {
+    /// A new year starts over.
+    private func startOverIfNewYear() -> Int {
         let year = Calendar.current.component(.year, from: AppModel.today)
         if year != openedYear {
-            // A new year: start over.
             openedYear = year
             opened = []
+            watched = [:]
+            totals = [:]
         }
+        return year
+    }
+
+    /// Notes that a memory of this day was looked at.
+    func markOpened(_ date: Date) {
+        let year = startOverIfNewYear()
         let key = Self.key(date)
         guard !opened.contains(key) else { return }
         opened.insert(key)
         UserDefaults.standard.set(opened.sorted(), forKey: Self.key(year))
+    }
+
+    /// Notes that one photo or video of this day was watched.
+    func markWatched(_ id: String, on date: Date) {
+        markOpened(date)
+        let year = startOverIfNewYear()
+        let key = Self.key(date)
+        guard watched[key]?.contains(id) != true else { return }
+        watched[key, default: []].insert(id)
+        UserDefaults.standard.set(watched.mapValues { $0.sorted() }, forKey: Self.watchedKey(year))
+    }
+
+    /// How many memories the day has, after hiding and folding similar photos.
+    func setTotal(_ total: Int, on date: Date) {
+        let year = startOverIfNewYear()
+        let key = Self.key(date)
+        guard totals[key] != total else { return }
+        totals[key] = total
+        UserDefaults.standard.set(totals, forKey: Self.totalsKey(year))
+    }
+
+    /// The share of the day's memories watched this year, 0...1; nil if
+    /// the day hasn't been opened.
+    func progress(month: Int, day: Int) -> Double? {
+        let key = Self.key(month: month, day: day)
+        guard opened.contains(key) else { return nil }
+        guard let total = totals[key], total > 0 else { return 0 }
+        return min(1, Double(watched[key]?.count ?? 0) / Double(total))
     }
 
     func isOpened(month: Int, day: Int) -> Bool { opened.contains(Self.key(month: month, day: day)) }
@@ -106,6 +155,29 @@ private struct OpensTheDay: ViewModifier {
             try? await Task.sleep(for: .seconds(1))
             guard !Task.isCancelled, model.memories?.years.isEmpty == false else { return }
             model.memoryDays.markOpened(model.date)
+        }
+    }
+}
+
+extension View {
+    /// A photo or video on screen for a second counts as watched, for the
+    /// calendar's progress rings.
+    func watchedForTheCalendar(_ item: MemoryItem, when active: Bool = true) -> some View {
+        modifier(WatchesItem(item: item, active: active))
+    }
+}
+
+private struct WatchesItem: ViewModifier {
+    let item: MemoryItem
+    let active: Bool
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content.task(id: "\(item.id)-\(active)") {
+            guard active else { return }
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            model.memoryDays.markWatched(item.id, on: model.date)
         }
     }
 }

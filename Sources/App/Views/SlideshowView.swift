@@ -37,6 +37,7 @@ struct SlideshowView: View {
                     }
                 }
                 .id(slide.item.id)
+                .watchedForTheCalendar(slide.item)
                 .transition(.opacity)
                 .ignoresSafeArea()
 

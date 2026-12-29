@@ -55,6 +55,7 @@ struct MediaPage: View {
         }
         .clipped()
         .task(id: isActive) { if isActive { await model.places.lookUp(item) } }
+        .watchedForTheCalendar(item, when: isActive)
     }
 }
 

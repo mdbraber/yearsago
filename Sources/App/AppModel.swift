@@ -37,7 +37,10 @@ final class AppModel {
 
     /// The day being looked back from; today unless picked in the calendar.
     var date = Calendar.current.startOfDay(for: AppModel.today)
-    private(set) var memories: DayMemories?
+    private(set) var memories: DayMemories? {
+        // The calendar shows how much of each day you've watched.
+        didSet { if let memories { memoryDays.setTotal(memories.count, on: memories.date) } }
+    }
     /// Where the day's memories were taken; filled in after loading.
     private(set) var placeSummary: PlaceSummary?
     private(set) var isLoading = false

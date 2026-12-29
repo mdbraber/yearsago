@@ -123,7 +123,9 @@ struct CalendarSheet: View {
         guard isPickable(date) else { return .unavailable }
         let c = calendar.dateComponents([.month, .day], from: date)
         let (m, d) = (c.month ?? 1, c.day ?? 1)
-        if model.memoryDays.isOpened(month: m, day: d) { return .opened }
+        if let progress = model.memoryDays.progress(month: m, day: d) {
+            return progress >= 1 ? .complete : .partial(progress)
+        }
         switch model.memoryDays.hasMemories(month: m, day: d) {
         case true?: return .notOpened
         case false?: return .empty
@@ -134,8 +136,8 @@ struct CalendarSheet: View {
     private var progress: (opened: Int, total: Int)? {
         guard model.memoryDays.withMemories != nil else { return nil }
         let looks = days.map(look)
-        let counted = looks.filter { $0 == .opened || $0 == .notOpened }
-        return (counted.filter { $0 == .opened }.count, counted.count)
+        let counted = looks.filter { $0.isOpened || $0 == .notOpened }
+        return (counted.filter(\.isOpened).count, counted.count)
     }
 
     private func step(_ delta: Int) {
@@ -147,7 +149,20 @@ struct CalendarSheet: View {
 
 /// One day in the calendar.
 private struct DayCell: View {
-    enum Look { case opened, notOpened, empty, unknown, unavailable }
+    enum Look: Equatable {
+        /// Every photo of the day watched.
+        case complete
+        /// Opened, with this share of its photos watched.
+        case partial(Double)
+        case notOpened, empty, unknown, unavailable
+
+        var isOpened: Bool {
+            switch self {
+            case .complete, .partial: true
+            default: false
+            }
+        }
+    }
 
     /// The marks' colour: last year's colour, which shows in every look,
     /// light or dark.
@@ -168,7 +183,16 @@ private struct DayCell: View {
                 .frame(width: 40, height: 40)
                 .background {
                     switch look {
-                    case .opened: Circle().fill(Self.color)
+                    case .complete: Circle().fill(Self.color)
+                    case .partial(let share):
+                        // A ring that fills up as you watch the day's photos.
+                        ZStack {
+                            Circle().stroke(Self.color.opacity(0.25), lineWidth: 3)
+                            Circle().trim(from: 0, to: max(share, 0.04))
+                                .stroke(Self.color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                                .rotationEffect(.degrees(-90))
+                        }
+                        .padding(1.5)
                     case .notOpened, .empty, .unknown, .unavailable: EmptyView()
                     }
                 }
@@ -195,8 +219,8 @@ private struct DayCell: View {
 
     private var textColor: Color {
         switch look {
-        case .opened: Palette.onYear
-        case .notOpened, .unknown: Palette.ink
+        case .complete: Palette.onYear
+        case .partial, .notOpened, .unknown: Palette.ink
         case .empty: Palette.muted
         case .unavailable: Palette.muted.opacity(0.35)
         }
@@ -205,7 +229,9 @@ private struct DayCell: View {
     private var accessibilityText: String {
         let name = date.formatted(.dateTime.day().month(.wide))
         switch look {
-        case .opened: return String(localized: "\(name), opened")
+        case .complete: return String(localized: "\(name), all watched")
+        case .partial(let share):
+            return String(localized: "\(name), \(share.formatted(.percent.precision(.fractionLength(0)))) watched")
         case .notOpened: return String(localized: "\(name), not opened yet")
         case .empty: return String(localized: "\(name), no memories")
         case .unknown, .unavailable: return name
