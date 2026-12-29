@@ -264,4 +264,23 @@ final class SwipeTests: XCTestCase {
         app.buttons["Done"].firstMatch.tap()
         XCTAssertTrue(onScreen(" of "), "back on the photo")
     }
+
+    func testFirstTapOnTheHeartCounts() {
+        open("yearsago://year/1")
+        XCTAssertTrue(onScreen("1 of ", timeout: 15))
+        sleep(2)
+        let add = app.buttons["Add to favourites"].firstMatch
+        let remove = app.buttons["Remove from favourites"].firstMatch
+        // Start from a photo that isn't a favourite.
+        if remove.exists { remove.tap(); XCTAssertTrue(add.waitForExistence(timeout: 5)) ; sleep(3) }
+        XCTAssertTrue(add.waitForExistence(timeout: 5))
+        add.tap()
+        XCTAssertTrue(remove.waitForExistence(timeout: 2), "the first tap makes it a favourite")
+        sleep(4)
+        XCTAssertTrue(remove.exists, "and it stays a favourite")
+        remove.tap()
+        XCTAssertTrue(add.waitForExistence(timeout: 2), "the next tap undoes it")
+        sleep(4)
+        XCTAssertTrue(add.exists, "and that stays too")
+    }
 }

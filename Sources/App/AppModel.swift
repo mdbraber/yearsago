@@ -54,6 +54,9 @@ final class AppModel {
     #endif
     /// Favourite changes made here, until Photos reports them back.
     private var favouriteOverrides: [String: Bool] = [:]
+    /// Favourites as Photos last reported them: screens that were opened
+    /// earlier still hold the photos as they were then.
+    private var favourites: [String: Bool] = [:]
     private var loadTask: Task<Void, Never>?
     @ObservationIgnored private let dayCache = DayCache()
 
@@ -106,7 +109,11 @@ final class AppModel {
         mark("start-screen photos loaded")
         if Task.isCancelled { return }
         memories = loaded
-        favouriteOverrides = [:]
+        // Keep a favourite change until Photos reports it: right after the
+        // change, the library can still hand back the old value.
+        favourites = Dictionary(loaded.years.flatMap(\.items).map { ($0.id, $0.asset.isFavorite) },
+                                    uniquingKeysWith: { a, _ in a })
+        favouriteOverrides = favouriteOverrides.filter { id, value in favourites[id].map { $0 != value } ?? false }
         placeSummary = nil
         Task { await loadPlaces(for: groups) }
         if isToday { BackgroundRefresh.updateWidgetAndNotifications(model: self) }
@@ -247,7 +254,7 @@ final class AppModel {
     // MARK: Favourites
 
     func isFavourite(_ item: MemoryItem) -> Bool {
-        favouriteOverrides[item.id] ?? item.asset.isFavorite
+        favouriteOverrides[item.id] ?? favourites[item.id] ?? item.asset.isFavorite
     }
 
     func toggleFavourite(_ item: MemoryItem) {
