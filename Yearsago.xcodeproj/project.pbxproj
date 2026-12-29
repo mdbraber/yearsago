@@ -27,6 +27,7 @@
 		500BB2DBE722508486595CB5 /* MemoryDays.swift in Sources */ = {isa = PBXBuildFile; fileRef = 343645BBD9A880B893283B86 /* MemoryDays.swift */; };
 		551863E1F9259020B46BDA08 /* WidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDB47F6208A3470CE1ED15D0 /* WidgetSnapshot.swift */; };
 		5B520C80EED50D94EA97A8E8 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81BFC5FF29218DE5B176F5D /* Components.swift */; };
+		6588A775E87A81C070203131 /* PhotoMapSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06BF15DE2E34D7820BEB42A2 /* PhotoMapSheet.swift */; };
 		65E844F0DD1085C799E50A47 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158F5C8EE86B849190C58695 /* Palette.swift */; };
 		66C0E98D3682D76737EAA378 /* ThenNowCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2FA35912B07D8B848045343F /* ThenNowCard.swift */; };
 		7131037625A2270E2B4D562F /* MediaPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19D173F39BEC1CE347522535 /* MediaPage.swift */; };
@@ -84,6 +85,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		06BF15DE2E34D7820BEB42A2 /* PhotoMapSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoMapSheet.swift; sourceTree = "<group>"; };
 		07B3A48B032C05C4CF5471E5 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		07B7302DF5CB029398AADCA5 /* ThenNowEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThenNowEditor.swift; sourceTree = "<group>"; };
 		0AFFC0E4F75A6FF52946F8C9 /* LibraryWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryWriter.swift; sourceTree = "<group>"; };
@@ -213,6 +215,7 @@
 				B81BFC5FF29218DE5B176F5D /* Components.swift */,
 				19D173F39BEC1CE347522535 /* MediaPage.swift */,
 				5242B08B0B102C6B4B5D83F1 /* Pager.swift */,
+				06BF15DE2E34D7820BEB42A2 /* PhotoMapSheet.swift */,
 				0E35D9FCAE8633DE4B8A9877 /* PlacesSheet.swift */,
 				5B5D7FEFCC6E21BE02286934 /* RootView.swift */,
 				476625A15E8A42FC19CB26F8 /* SettingsView.swift */,
@@ -428,6 +431,7 @@
 				BA16157C9435DB843E51DDCE /* Pager.swift in Sources */,
 				65E844F0DD1085C799E50A47 /* Palette.swift in Sources */,
 				C5A32966AF84E143B885B346 /* PhotoLibrary.swift in Sources */,
+				6588A775E87A81C070203131 /* PhotoMapSheet.swift in Sources */,
 				0C82E45132531B81491BD1E4 /* PlaceNames.swift in Sources */,
 				8754BCF398FCD733F3C8FA30 /* PlacesSheet.swift in Sources */,
 				3D1830336C4BEE05985C780E /* RootView.swift in Sources */,
@@ -535,7 +539,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = "$(YA_TEAM)";
 				ENABLE_NS_ASSERTIONS = NO;
@@ -551,7 +555,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.1.4;
+				MARKETING_VERSION = 0.1.5;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -649,7 +653,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 28;
+				CURRENT_PROJECT_VERSION = 29;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = "$(YA_TEAM)";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -671,7 +675,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 0.1.4;
+				MARKETING_VERSION = 0.1.5;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

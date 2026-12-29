@@ -236,4 +236,21 @@ final class SwipeTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "15 January")).firstMatch.tap()
         XCTAssertTrue(onScreen("15 January", timeout: 15), "the start screen shows that day")
     }
+
+    func testTappingThePlaceShowsAMap() {
+        open("yearsago://year/1")
+        XCTAssertTrue(onScreen("1 of ", timeout: 15))
+        // Find a photo with a place.
+        let pill = app.buttons["PlacePill"].firstMatch
+        for _ in 0..<8 where !pill.waitForExistence(timeout: 3) { app.swipeLeft() }
+        XCTAssertTrue(pill.exists, "a photo with a place")
+        pill.tap()
+        XCTAssertTrue(onScreen("Open in Maps", timeout: 10), "a map of where it was taken")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "photo-map"
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["Done"].firstMatch.tap()
+        XCTAssertTrue(onScreen(" of "), "back on the photo")
+    }
 }

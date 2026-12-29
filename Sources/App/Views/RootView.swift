@@ -26,6 +26,7 @@ struct RootView: View {
                     case .calendar: CalendarSheet()
                     case .places: PlacesSheet()
                     case .hideFromAlbum(let item): HideAlbumSheet(item: item)
+                    case .photoMap(let item): PhotoMapSheet(item: item)
                     default: EmptyView()
                     }
                 }
@@ -54,7 +55,7 @@ struct RootView: View {
     private var regularSheet: Binding<Sheet?> {
         Binding {
             switch model.sheet {
-            case .calendar, .hideFromAlbum, .places: model.sheet
+            case .calendar, .hideFromAlbum, .places, .photoMap: model.sheet
             default: nil
             }
         } set: { model.sheet = $0 }

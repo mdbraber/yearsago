@@ -13,6 +13,7 @@ enum Sheet: Identifiable {
     case slideshow(startYearsAgo: Int)
     case thenNow(MemoryItem)
     case hideFromAlbum(MemoryItem)
+    case photoMap(MemoryItem)
 
     var id: String {
         switch self {
@@ -21,6 +22,7 @@ enum Sheet: Identifiable {
         case .slideshow(let start): "slideshow-\(start)"
         case .thenNow(let item): "thennow-\(item.id)"
         case .hideFromAlbum(let item): "album-\(item.id)"
+        case .photoMap(let item): "map-\(item.id)"
         }
     }
 }

@@ -77,7 +77,7 @@ struct MediaControls: View {
             .overlay(alignment: .topLeading) {
                 if item.kind == .livePhoto { liveSwitch }
             }
-            .overlay(alignment: .bottomLeading) { pills.allowsHitTesting(false) }
+            .overlay(alignment: .bottomLeading) { pills }
             .overlay(alignment: .bottomTrailing) { rail }
     }
 
@@ -104,8 +104,17 @@ struct MediaControls: View {
         VStack(alignment: .leading, spacing: 8) {
             // When it was taken: "Friday 11:04".
             PhotoPill(text: YearsPagerView.timeText(item.date))
+                .allowsHitTesting(false)
             if let place = model.places.name(for: item) {
-                PhotoPill(text: place, systemImage: "mappin")
+                // Tap for a map with the exact spot.
+                Button { model.sheet = .photoMap(item) } label: {
+                    PhotoPill(text: place, systemImage: "mappin")
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(place))
+                .accessibilityHint("Shows where this photo was taken on a map")
+                .accessibilityIdentifier("PlacePill")
             }
         }
         .padding(.leading, 14)
