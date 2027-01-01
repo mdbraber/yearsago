@@ -1,94 +1,119 @@
 import Photos
 import SwiftUI
 
-/// For the calendar: which days of the year (day and month, any year) you
-/// have opened this year, how many of their photos you've watched, and
-/// which days have memories at all.
+/// For the calendar: which days of the past year you opened, how many of
+/// their photos you watched, and which days have memories at all. Kept per
+/// date ("yyyy-MM-dd"), for a rolling year: days drop out a year later.
 @Observable
 final class MemoryDays {
-    /// Days opened this calendar year, as "MM-dd"; starts empty each year.
+    /// Days opened, as "yyyy-MM-dd".
     private(set) var opened: Set<String>
-    /// Per day ("MM-dd"): the photos and videos watched this year.
+    /// Per day: the photos and videos watched.
     private(set) var watched: [String: Set<String>]
-    /// Per day ("MM-dd"): its memories when last opened, id → years ago.
+    /// Per day: its memories when last opened, id → years ago.
     private(set) var dayItems: [String: [String: Int]]
-    /// Days with photos or videos in an earlier year, as "MM-dd"; nil until
-    /// the library has been read.
-    private(set) var withMemories: Set<String>?
-    @ObservationIgnored private var openedYear: Int
+    /// Per day of the year ("MM-dd"): the earliest year with a photo or video
+    /// that isn't hidden; nil until the library has been read.
+    private(set) var firstYears: [String: Int]?
     @ObservationIgnored private var scanning = false
 
+    private static let openedKey = "calendar.opened"
+    private static let watchedKey = "calendar.watched"
+    private static let itemsKey = "calendar.dayItems"
+
     init() {
-        let year = Calendar.current.component(.year, from: AppModel.today)
-        openedYear = year
         let defaults = UserDefaults.standard
-        opened = Set(defaults.stringArray(forKey: Self.key(year)) ?? [])
-        watched = (defaults.dictionary(forKey: Self.watchedKey(year)) as? [String: [String]])?
+        opened = Set(defaults.stringArray(forKey: Self.openedKey) ?? [])
+        watched = (defaults.dictionary(forKey: Self.watchedKey) as? [String: [String]])?
             .mapValues(Set.init) ?? [:]
-        dayItems = defaults.dictionary(forKey: Self.itemsKey(year)) as? [String: [String: Int]] ?? [:]
-        // Last year's lists are no longer needed.
-        for key in [Self.key(year - 1), Self.watchedKey(year - 1), Self.itemsKey(year - 1),
-                    "dayTotals.\(year)" /* replaced by the day's photos */] {
+        dayItems = defaults.dictionary(forKey: Self.itemsKey) as? [String: [String: Int]] ?? [:]
+        moveFromYearLists()
+        forgetOldDays()
+    }
+
+    /// Before 0.1.25 the lists were kept per year ("openedDays.2027" with
+    /// "MM-dd" days), and a new year started them over.
+    private func moveFromYearLists() {
+        let defaults = UserDefaults.standard
+        var moved = false
+        for (key, value) in defaults.dictionaryRepresentation() {
+            let parts = key.split(separator: ".")
+            guard parts.count == 2, let year = Int(parts[1]) else { continue }
+            let full = { (day: String) in "\(year)-\(day)" }
+            switch parts[0] {
+            case "openedDays":
+                opened.formUnion((value as? [String] ?? []).map(full))
+            case "watchedPhotos":
+                for (day, ids) in value as? [String: [String]] ?? [:] { watched[full(day), default: []].formUnion(ids) }
+            case "dayItems":
+                for (day, items) in value as? [String: [String: Int]] ?? [:] where dayItems[full(day)] == nil {
+                    dayItems[full(day)] = items
+                }
+            case "dayTotals": break
+            default: continue
+            }
             defaults.removeObject(forKey: key)
+            moved = true
         }
+        if moved { saveAll() }
     }
 
-    private static func key(_ year: Int) -> String { "openedDays.\(year)" }
-    private static func watchedKey(_ year: Int) -> String { "watchedPhotos.\(year)" }
-    private static func itemsKey(_ year: Int) -> String { "dayItems.\(year)" }
+    /// The calendar shows a year back from today; older days go.
+    private func forgetOldDays() {
+        let calendar = Calendar.current
+        guard let cutoff = calendar.date(byAdding: .year, value: -1, to: calendar.startOfDay(for: AppModel.today))
+        else { return }
+        let old = cutoff.dayKey
+        let before = opened.count + watched.count + dayItems.count
+        opened = opened.filter { $0 >= old }
+        watched = watched.filter { $0.key >= old }
+        dayItems = dayItems.filter { $0.key >= old }
+        if opened.count + watched.count + dayItems.count != before { saveAll() }
+    }
 
-    static func key(month: Int, day: Int) -> String { String(format: "%02d-%02d", month, day) }
+    private func saveAll() {
+        let defaults = UserDefaults.standard
+        defaults.set(opened.sorted(), forKey: Self.openedKey)
+        defaults.set(watched.mapValues { $0.sorted() }, forKey: Self.watchedKey)
+        defaults.set(dayItems, forKey: Self.itemsKey)
+    }
 
-    static func key(_ date: Date) -> String {
+    /// "MM-dd": the day of the year, any year.
+    static func dayOfYear(_ date: Date) -> String {
         let c = Calendar.current.dateComponents([.month, .day], from: date)
-        return key(month: c.month ?? 1, day: c.day ?? 1)
-    }
-
-    /// A new year starts over.
-    private func startOverIfNewYear() -> Int {
-        let year = Calendar.current.component(.year, from: AppModel.today)
-        if year != openedYear {
-            openedYear = year
-            opened = []
-            watched = [:]
-            dayItems = [:]
-        }
-        return year
+        return String(format: "%02d-%02d", c.month ?? 1, c.day ?? 1)
     }
 
     /// Notes that a memory of this day was looked at.
     func markOpened(_ date: Date) {
-        let year = startOverIfNewYear()
-        let key = Self.key(date)
+        let key = date.dayKey
         guard !opened.contains(key) else { return }
         opened.insert(key)
-        UserDefaults.standard.set(opened.sorted(), forKey: Self.key(year))
+        UserDefaults.standard.set(opened.sorted(), forKey: Self.openedKey)
     }
 
     /// Notes that photos or videos of this day were watched.
     func markWatched(_ ids: [String], on date: Date) {
         markOpened(date)
-        let year = startOverIfNewYear()
-        let key = Self.key(date)
+        let key = date.dayKey
         let new = Set(ids).subtracting(watched[key] ?? [])
         guard !new.isEmpty else { return }
         watched[key, default: []].formUnion(new)
-        UserDefaults.standard.set(watched.mapValues { $0.sorted() }, forKey: Self.watchedKey(year))
+        UserDefaults.standard.set(watched.mapValues { $0.sorted() }, forKey: Self.watchedKey)
     }
 
     /// The day's memories, after hiding and folding similar photos.
     func setItems(_ items: [String: Int], on date: Date) {
-        let year = startOverIfNewYear()
-        let key = Self.key(date)
+        let key = date.dayKey
         guard dayItems[key] != items else { return }
         dayItems[key] = items
-        UserDefaults.standard.set(dayItems, forKey: Self.itemsKey(year))
+        UserDefaults.standard.set(dayItems, forKey: Self.itemsKey)
     }
 
-    /// The share of the day's memories watched this year, 0...1; nil if
-    /// the day hasn't been opened.
-    func progress(month: Int, day: Int) -> Double? {
-        let key = Self.key(month: month, day: day)
+    /// The share of the day's memories watched, 0...1; nil if the day
+    /// hasn't been opened.
+    func progress(on date: Date) -> Double? {
+        let key = date.dayKey
         guard opened.contains(key) else { return nil }
         // Only photos still in the day count (hidden or folded ones drop out).
         guard let items = dayItems[key], !items.isEmpty else { return 0 }
@@ -96,19 +121,18 @@ final class MemoryDays {
         return Double(seen) / Double(items.count)
     }
 
-    func isOpened(month: Int, day: Int) -> Bool { opened.contains(Self.key(month: month, day: day)) }
+    func isOpened(_ date: Date) -> Bool { opened.contains(date.dayKey) }
 
     #if DEBUG
     /// Screenshots only: this month's earlier days, watched in full or in part.
     func fillWithExamples(today: Date) {
         let calendar = Calendar.current
         let day = calendar.component(.day, from: today)
-        let month = calendar.component(.month, from: today)
         let shares: [Double] = [1, 1, 0.5, 1, 0.25, 1, 1, 0.75, 1, 0, 1, 1, 0.6, 1, 1, 0.3]
         for d in 1..<day {
             let share = shares[d % shares.count]
-            guard share > 0 else { continue }
-            let key = Self.key(month: month, day: d)
+            guard share > 0, let date = calendar.date(byAdding: .day, value: d - day, to: today) else { continue }
+            let key = date.dayKey
             opened.insert(key)
             let ids = (0..<8).map { "example-\(key)-\($0)" }
             dayItems[key] = Dictionary(uniqueKeysWithValues: ids.map { ($0, 1) })
@@ -117,28 +141,29 @@ final class MemoryDays {
     }
     #endif
 
-    /// Nil while still reading the library.
-    func hasMemories(month: Int, day: Int) -> Bool? {
-        withMemories.map { $0.contains(Self.key(month: month, day: day)) }
+    /// Whether the day has photos from an earlier year; nil while still
+    /// reading the library.
+    func hasMemories(on date: Date) -> Bool? {
+        firstYears.map { first in
+            first[Self.dayOfYear(date)].map { $0 < Calendar.current.component(.year, from: date) } ?? false
+        }
     }
 
-    /// Reads the dates of every photo before this year, in the background,
+    /// Reads the dates of every photo before today, in the background,
     /// leaving out what's hidden (photos, albums, days, screenshots).
     func scan(settings: Settings) async {
         guard !scanning else { return }
         scanning = true
         defer { scanning = false }
         let query = PhotoQuery(settings: settings)
-        let before = Calendar.current.date(from: DateComponents(
-            year: Calendar.current.component(.year, from: AppModel.today), month: 1, day: 1)) ?? .now
-        withMemories = await query.daysWithMemories(before: before)
+        firstYears = await query.firstYearsWithMemories(before: Calendar.current.startOfDay(for: AppModel.today))
     }
 }
 
 extension PhotoQuery {
-    /// Every day of the year ("MM-dd") with a photo or video before `date`
-    /// that isn't hidden.
-    @concurrent func daysWithMemories(before date: Date) async -> Set<String> {
+    /// Per day of the year ("MM-dd"): the earliest year with a photo or
+    /// video before `date` that isn't hidden.
+    @concurrent func firstYearsWithMemories(before date: Date) async -> [String: Int] {
         let calendar = Calendar.current
         let hiddenInAlbums = hiddenAlbumAssets()
         let options = PHFetchOptions()
@@ -148,7 +173,7 @@ extension PhotoQuery {
         options.predicate = NSPredicate(format: "(mediaType == %d OR mediaType == %d) AND creationDate < %@",
                                         PHAssetMediaType.image.rawValue, PHAssetMediaType.video.rawValue,
                                         date as NSDate)
-        var days = Set<String>()
+        var days: [String: Int] = [:]
         PHAsset.fetchAssets(with: options).enumerateObjects { asset, _, _ in
             guard let created = asset.creationDate else { return }
             if skipScreenshots,
@@ -157,8 +182,9 @@ extension PhotoQuery {
             }
             if hiddenAssets.contains(asset.localIdentifier) || hiddenInAlbums.contains(asset.localIdentifier)
                 || hiddenDays.contains(created.dayKey) { return }
-            let c = calendar.dateComponents([.month, .day], from: created)
-            days.insert(String(format: "%02d-%02d", c.month ?? 1, c.day ?? 1))
+            let c = calendar.dateComponents([.year, .month, .day], from: created)
+            let day = String(format: "%02d-%02d", c.month ?? 1, c.day ?? 1)
+            days[day] = min(days[day] ?? .max, c.year ?? 0)
         }
         return days
     }

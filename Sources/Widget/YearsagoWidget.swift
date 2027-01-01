@@ -2,6 +2,17 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+/// What tapping a photo in the widget opens.
+enum WidgetTapAction: String, AppEnum {
+    case startScreen, photo
+
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Photo opens"
+    static let caseDisplayRepresentations: [WidgetTapAction: DisplayRepresentation] = [
+        .startScreen: "Start screen",
+        .photo: "The photo",
+    ]
+}
+
 /// What the label on a photo says.
 enum WidgetPhotoLabel: String, AppEnum {
     case yearsAgo, year, none
@@ -34,6 +45,9 @@ enum WidgetStyle: String, AppEnum {
 struct WidgetSettingsIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "On this day"
     static let description = IntentDescription("Photos from this day in earlier years.")
+
+    @Parameter(title: "Photo opens", default: .startScreen)
+    var tapAction: WidgetTapAction?
 
     @Parameter(title: "Label", default: .yearsAgo)
     var photoLabel: WidgetPhotoLabel
@@ -82,6 +96,8 @@ struct Entry: TimelineEntry {
     var showPlace = false
     /// The colours to draw with.
     var theme: ThemeKind = ThemeKind.stored
+    /// Tapping a photo opens it, rather than the start screen with it in front.
+    var opensPhoto = false
 }
 
 struct Provider: AppIntentTimelineProvider {
@@ -101,6 +117,7 @@ struct Provider: AppIntentTimelineProvider {
         entry.photoLabel = configuration.photoLabel
         entry.showPlace = configuration.showPlace
         entry.theme = (configuration.style ?? .app).theme
+        entry.opensPhoto = configuration.tapAction == .photo
         return entry
     }
 
@@ -125,6 +142,7 @@ struct Provider: AppIntentTimelineProvider {
             entry.photoLabel = configuration.photoLabel
             entry.showPlace = configuration.showPlace
             entry.theme = theme
+            entry.opensPhoto = configuration.tapAction == .photo
             return entry
         }
         return Timeline(entries: entries, policy: .atEnd)
@@ -188,12 +206,17 @@ struct WidgetView: View {
 
     private static let startScreen = URL(string: "yearsago://today")!
 
-    /// The whole widget's tap: the start screen, with the widget's photo in
-    /// front of the stack (one more tap opens it). The bigger widgets'
-    /// labels open the photo directly.
+    /// The whole widget's tap (the small widget, and beside the bigger
+    /// ones' photos). The bigger widgets' labels always open the photo.
     private var tapURL: URL? {
-        if let photo { return WidgetLink.front(photo, day: dayDate) }
+        if let photo { return photoURL(photo) }
         return Self.startScreen
+    }
+
+    /// Where tapping a photo goes: the photo itself, or the start screen
+    /// with it in front of the stack, as the settings say.
+    private func photoURL(_ photo: WidgetPhoto) -> URL {
+        entry.opensPhoto ? WidgetLink.photo(photo, day: dayDate) : WidgetLink.front(photo, day: dayDate)
     }
 
     private var countText: String {
@@ -358,10 +381,10 @@ struct WidgetView: View {
         .containerBackground(for: .widget) { Palette.paper }
     }
 
-    /// The photo opens the start screen with it in front; its label opens the photo itself.
+    /// The photo opens what the settings say; its label opens the photo itself.
     private func tile(_ photo: WidgetPhoto) -> some View {
         ZStack(alignment: .bottom) {
-            Link(destination: WidgetLink.front(photo, day: dayDate)) {
+            Link(destination: photoURL(photo)) {
                 Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background { photoBackground(photo) }

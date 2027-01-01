@@ -12,8 +12,13 @@ final class SwipeTests: XCTestCase {
         app = XCUIApplication()
     }
 
+    /// The day the sample library's photos were taken on, in earlier years,
+    /// so the tests see the same photos whatever day they run.
+    private static let sampleDay = "2026-12-27"
+    private static let sampleDate = DateComponents(calendar: .current, year: 2026, month: 12, day: 27).date!
+
     private func open(_ link: String) {
-        app.launchArguments = ["-YALink", link]
+        app.launchArguments = ["-YALink", link, "-YADate", Self.sampleDay]
         app.launch()
     }
 
@@ -226,22 +231,25 @@ final class SwipeTests: XCTestCase {
         open("yearsago://today")
         app.buttons["Pick a date"].firstMatch.tap()
         XCTAssertTrue(onScreen("days opened", timeout: 5), "the month's count")
-        let today = Date.now.formatted(.dateTime.day().month(.wide))
-        XCTAssertTrue(onScreen("\(today), ", timeout: 15) && onScreen(" watched"), "today shows it watched, in part or all")
+        let today = Self.sampleDate.formatted(.dateTime.day().month(.wide))
+        // The day's cell, not the header above ("27 December, 2026").
+        let cell = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@",
+                                                    "\(today), ", " watched")).firstMatch
+        XCTAssertTrue(cell.waitForExistence(timeout: 15), "today shows it watched, in part or all")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "calendar"
         shot.lifetime = .keepAlways
         add(shot)
         // Only the past: no next month, and tomorrow is greyed out.
         XCTAssertFalse(app.buttons["Next month"].isEnabled, "no months ahead")
-        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: .now)!
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Self.sampleDate)!
         let tomorrowName = tomorrow.formatted(.dateTime.day().month(.wide))
-        if Calendar.current.isDate(tomorrow, equalTo: .now, toGranularity: .month) {
+        if Calendar.current.isDate(tomorrow, equalTo: Self.sampleDate, toGranularity: .month) {
             XCTAssertFalse(app.buttons[tomorrowName].firstMatch.isEnabled, "tomorrow can't be picked")
         }
         // Tapping a day opens it at once.
         app.buttons["Previous month"].tap()
-        let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: .now)!
+        let lastMonth = Calendar.current.date(byAdding: .month, value: -1, to: Self.sampleDate)!
         var parts = Calendar.current.dateComponents([.year, .month], from: lastMonth)
         parts.day = 15
         let pick = Calendar.current.date(from: parts)!
@@ -335,7 +343,7 @@ final class SwipeTests: XCTestCase {
         for _ in 0..<6 { app.swipeLeft(); sleep(1) }
         app.terminate()
         open("yearsago://calendar")
-        let today = Date.now.formatted(.dateTime.day().month(.wide))
+        let today = Self.sampleDate.formatted(.dateTime.day().month(.wide))
         XCTAssertTrue(onScreen("\(today), all watched", timeout: 15), "a full circle for today")
     }
 

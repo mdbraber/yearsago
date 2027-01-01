@@ -121,12 +121,10 @@ struct CalendarSheet: View {
 
     private func look(_ date: Date) -> DayCell.Look {
         guard isPickable(date) else { return .unavailable }
-        let c = calendar.dateComponents([.month, .day], from: date)
-        let (m, d) = (c.month ?? 1, c.day ?? 1)
-        if let progress = model.memoryDays.progress(month: m, day: d) {
+        if let progress = model.memoryDays.progress(on: date) {
             return progress >= 1 ? .complete : .partial(progress)
         }
-        switch model.memoryDays.hasMemories(month: m, day: d) {
+        switch model.memoryDays.hasMemories(on: date) {
         case true?: return .notOpened
         case false?: return .empty
         case nil: return .unknown
@@ -134,7 +132,7 @@ struct CalendarSheet: View {
     }
 
     private var progress: (opened: Int, total: Int)? {
-        guard model.memoryDays.withMemories != nil else { return nil }
+        guard model.memoryDays.firstYears != nil else { return nil }
         let looks = days.map(look)
         let counted = looks.filter { $0.isOpened || $0 == .notOpened }
         return (counted.filter(\.isOpened).count, counted.count)
