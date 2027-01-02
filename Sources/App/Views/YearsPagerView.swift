@@ -343,7 +343,8 @@ struct YearHeader<MenuContent: View>: View {
                     .accessibilityLabel("Back")
                 Spacer()
                 Button { chooseYear?() } label: {
-                    YearSticker(yearsAgo: group.yearsAgo, year: group.year, progress: progress)
+                    YearSticker(yearsAgo: group.yearsAgo, year: group.year, progress: progress,
+                                day: Calendar.current.date(byAdding: .year, value: -group.yearsAgo, to: model.date))
                 }
                 .buttonStyle(.plain)
                 .accessibilityValue(position ?? "")

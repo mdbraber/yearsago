@@ -31,7 +31,7 @@ final class MemoryDays {
         forgetOldDays()
     }
 
-    /// Before 0.1.25 the lists were kept per year ("openedDays.2027" with
+    /// Before 0.1.24 the lists were kept per year ("openedDays.2027" with
     /// "MM-dd" days), and a new year started them over.
     private func moveFromYearLists() {
         let defaults = UserDefaults.standard

@@ -74,7 +74,7 @@ struct RoundIcon: View {
     }
 }
 
-/// The coloured label with "7 years ago" and the weekday and time. With
+/// The coloured label with the year, "7 years ago" and, given the day, its date. With
 /// `progress` (0...1) a darker shade fills it from the left, showing how far
 /// through the year's photos you are.
 struct YearSticker: View {
@@ -84,18 +84,43 @@ struct YearSticker: View {
     var progress: Double?
     /// Instead of "2 years ago" under the year, e.g. "5 photos · 2 videos".
     var subtitle: String?
+    /// The day itself: the year big on the left, and the date ("27 December")
+    /// over "7 years ago" on the right.
+    var day: Date?
 
     var body: some View {
-        VStack(spacing: 0) {
-            Text(year.map { String($0) } ?? yearsAgoText(yearsAgo))
-                .font(.system(size: 21, weight: .black, design: .rounded))
-                .lineLimit(1)
-            if year != nil {
-                Text(subtitle ?? yearsAgoText(yearsAgo))
-                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+        Group {
+            if let day, let year {
+                HStack(spacing: 10) {
+                    Text(verbatim: String(year))
+                        .font(.system(size: 28, weight: .black, design: .rounded))
+                        .fixedSize()
+                    Rectangle()
+                        .fill(Palette.onYear.opacity(0.4))
+                        .frame(width: 1.5, height: 30)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(day.formatted(.dateTime.day().month(.wide)))
+                            .font(.system(size: 12, weight: .bold, design: .rounded))
+                        Text(yearsAgoText(yearsAgo))
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .opacity(0.92)
+                    }
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    .opacity(0.92)
+                }
+            } else {
+                VStack(spacing: 0) {
+                    Text(year.map { String($0) } ?? yearsAgoText(yearsAgo))
+                        .font(.system(size: 21, weight: .black, design: .rounded))
+                        .lineLimit(1)
+                    if year != nil {
+                        Text(subtitle ?? yearsAgoText(yearsAgo))
+                            .font(.system(size: 12, weight: .semibold, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .opacity(0.92)
+                    }
+                }
             }
         }
         .foregroundStyle(Palette.onYear)
